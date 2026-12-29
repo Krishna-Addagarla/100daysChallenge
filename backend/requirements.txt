@@ -1,0 +1,27 @@
+# FastAPI & Server
+fastapi==0.115.12
+uvicorn[standard]==0.34.2
+
+# Database
+sqlalchemy==2.0.41
+asyncpg==0.30.0
+
+# Authentication
+python-jose[cryptography]==3.4.0
+passlib[bcrypt]==1.7.4
+bcrypt==4.3.0
+
+# Validation & Serialization
+pydantic==2.11.3
+pydantic-settings==2.9.1
+email-validator==2.2.0
+
+# CORS
+# (included in FastAPI)
+
+# SQLite async (local dev only)
+aiosqlite==0.21.0
+
+# Utilities
+python-dotenv==1.1.0
+httpx==0.28.1

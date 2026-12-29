@@ -1,0 +1,137 @@
+@import "tailwindcss";
+
+/* "dark:" classes follow the button in the header, not the computer's setting. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Calm colours: pale mist and soft teal-grey text. The three track colours are
+   kept at a similar quiet strength so none of them shouts. */
+:root {
+  color-scheme: light;
+  --page: #f1f6f4;
+  --panel: #fafcfb;
+  --sunk: #e8f0ed;
+  --line: #d8e4e0;
+  --box: #7d8d89;
+  --ink: #35504e;
+  --ink-2: #566d6a;
+  --code-bg: #eaf2ef;
+  --code-ink: #35504e;
+  --good: #477651;
+  --warn: #7f6730;
+  --bad: #a0574f;
+  --agentic-ai: #446f8f;
+  --dsa: #41755b;
+  --system-design: #6e6293;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #212b2a;
+  --panel: #283433;
+  --sunk: #324140;
+  --line: #3f4f4c;
+  --box: #7b8d89;
+  --ink: #cbd8d4;
+  --ink-2: #a3b4b0;
+  --code-bg: #1e2827;
+  --code-ink: #c3d0cc;
+  --good: #9fc3a3;
+  --warn: #cdb988;
+  --bad: #d8a7a0;
+  --agentic-ai: #97b9cd;
+  --dsa: #97c0a8;
+  --system-design: #b8add0;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-panel: var(--panel);
+  --color-sunk: var(--sunk);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-accent: var(--accent);
+  --font-sans: var(--font-body);
+  --font-mono: var(--font-code);
+}
+
+/* Set the current track's colour on any wrapper with data-track="dsa" */
+:root { --accent: var(--agentic-ai); }
+[data-track="agentic-ai"] { --accent: var(--agentic-ai); }
+[data-track="dsa"] { --accent: var(--dsa); }
+[data-track="system-design"] { --accent: var(--system-design); }
+
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-body), system-ui, sans-serif;
+  line-height: 1.6;
+}
+
+h1, h2, h3 { line-height: 1.2; text-wrap: balance; }
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--panel));
+  color: var(--ink);
+}
+.btn:hover { background: color-mix(in srgb, var(--accent) 22%, var(--panel)); }
+.btn:disabled { opacity: 0.6; cursor: default; }
+.btn-quiet {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.btn-quiet:hover { background: var(--sunk); }
+
+.field {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--box);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.inline-code {
+  font-family: var(--font-code), monospace;
+  font-size: 0.88em;
+  padding: 0.08em 0.32em;
+  border-radius: 4px;
+  background: var(--sunk);
+  overflow-wrap: anywhere;
+}
+
+/* 100 small squares, one per day */
+.day-grid {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: 3px;
+}
+.day-cell { aspect-ratio: 1; border-radius: 2px; background: var(--sunk); }
+.day-cell[data-state="done"] { background: color-mix(in srgb, var(--accent) 55%, var(--panel)); }
+.day-cell[data-state="current"] { background: transparent; box-shadow: inset 0 0 0 2px var(--accent); }
+
+.bar-fill { background: color-mix(in srgb, var(--accent) 65%, var(--panel)); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .bar-fill { transition: width 0.25s ease-out; }
+}
