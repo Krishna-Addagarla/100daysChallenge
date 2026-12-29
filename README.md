@@ -75,4 +75,6 @@ is finished the next time the backend starts.
 cd backend; venv\Scripts\python -m unittest discover tests
 ```
 
-To use PostgreSQL instead of SQLite, set `DATABASE_URL` in `backend/.env`. See `deploy.md`.
+## Put it online
+
+Supabase holds the data and Vercel runs the backend and the website. Follow `deploy.md`.

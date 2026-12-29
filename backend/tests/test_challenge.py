@@ -1,7 +1,8 @@
 """
 Run from the backend folder:  venv\\Scripts\\python -m unittest discover tests
 
-Uses a temporary database, never your real one.
+Uses a temporary database, never your real one. To run the same tests on PostgreSQL, set
+TEST_DATABASE_URL to an EMPTY test database.
 """
 
 import asyncio
@@ -14,11 +15,17 @@ from pathlib import Path
 from unittest.mock import patch
 
 _folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
-os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{Path(_folder.name).as_posix()}/test.db"
+os.environ["DATABASE_URL"] = (
+    os.environ.get("TEST_DATABASE_URL")
+    or f"sqlite+aiosqlite:///{Path(_folder.name).as_posix()}/test.db"
+)
 os.environ["DEBUG"] = "false"
+os.environ["SECRET_KEY"] = "only-for-tests-" * 3
+os.environ["ALLOWED_EMAILS"] = "*"
 
 from fastapi.testclient import TestClient  # noqa: E402
 
+from app.core.config import settings  # noqa: E402
 from app.main import app  # noqa: E402
 from app.services import challenge_progress as progress  # noqa: E402
 from app.services.challenge_content import get_tracks  # noqa: E402
@@ -228,6 +235,13 @@ class ChallengeTest(unittest.TestCase):
         self.call("GET", "/dsa", headers={"Authorization": f"Bearer {renewed.json()['access_token']}"})
         # An access token cannot be used to renew
         self.assertEqual(post("refresh", refresh_token=tokens["access_token"]).status_code, 401)
+
+    def test_sign_up_is_closed_to_other_emails(self):
+        body = {"email": "stranger@example.com", "password": "test-pass-1", "name": "Test"}
+        with patch.object(settings, "ALLOWED_EMAILS", "me@example.com"):
+            self.assertEqual(self.client.post("/api/v1/auth/register", json=body).status_code, 403)
+            body["email"] = "ME@example.com"
+            self.assertEqual(self.client.post("/api/v1/auth/register", json=body).status_code, 201)
 
     def test_streaks(self):
         d = lambda n: TODAY - timedelta(days=n)  # noqa: E731
