@@ -2,7 +2,10 @@
 
 import type { AuthResponse, DayDetail, Overview, Tokens, TrackPlan, User } from "@/types";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+// Live, the website and the backend share one address. On your computer the backend is on port 8000.
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL ||
+  (process.env.NODE_ENV === "production" ? "/api/v1" : "http://localhost:8000/api/v1");
 const TOKEN_KEY = "challenge_access_token";
 const REFRESH_KEY = "challenge_refresh_token";
 
