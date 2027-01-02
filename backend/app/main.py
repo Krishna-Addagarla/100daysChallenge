@@ -9,13 +9,15 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
-from app.db.database import init_db, async_session
+from app.core.errors import add_error_answers
+from app.db.database import init_db
 
 # Import routers
 from app.api.auth import router as auth_router
 from app.api.challenge import router as challenge_router
+from app.api.own import router as own_router
 from app.services.challenge_content import get_tracks
-from app.services.challenge_progress import finish_full_days
+from app.services.challenge_plan import get_plan
 
 
 @asynccontextmanager
@@ -30,8 +32,7 @@ async def lifespan(app: FastAPI):
     for track in get_tracks().values():
         print(f"[OK] {track.title}: {len(track.days)} days loaded")
 
-    async with async_session() as db:
-        await finish_full_days(db)
+    print(f"[OK] The path: {len(get_plan()[1])} steps")
 
     yield
 
@@ -48,6 +49,9 @@ app = FastAPI(
     redoc_url="/redoc" if settings.DEBUG else None,
 )
 
+# Before CORS, so the browser may read the error answers too
+add_error_answers(app)
+
 # CORS Middleware
 app.add_middleware(
     CORSMiddleware,
@@ -61,6 +65,7 @@ app.add_middleware(
 # ─── Register Routers ───
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(challenge_router, prefix="/api/v1")
+app.include_router(own_router, prefix="/api/v1")
 
 
 @app.get("/", tags=["Health"])

@@ -1,6 +1,9 @@
 /** Talks to the backend: adds the login token, renews it when it expires. */
 
-import type { AuthResponse, DayDetail, Overview, Tokens, TrackPlan, User } from "@/types";
+import { storage } from "@/lib/storage";
+import type {
+  AuthResponse, ExtraDay, OwnTopic, Place, Step, StepProgress, StepRef, Tokens, TopicFields, TrackPlan, User,
+} from "@/types";
 
 // Live, the website and the backend share one address. On your computer the backend is on port 8000.
 const API_BASE_URL =
@@ -9,17 +12,16 @@ const API_BASE_URL =
 const TOKEN_KEY = "challenge_access_token";
 const REFRESH_KEY = "challenge_refresh_token";
 
-export const hasSession = () =>
-  typeof window !== "undefined" && localStorage.getItem(TOKEN_KEY) !== null;
+export const hasSession = () => storage.get(TOKEN_KEY) !== null;
 
 export function setTokens(tokens: Tokens) {
-  localStorage.setItem(TOKEN_KEY, tokens.access_token);
-  localStorage.setItem(REFRESH_KEY, tokens.refresh_token);
+  storage.set(TOKEN_KEY, tokens.access_token);
+  storage.set(REFRESH_KEY, tokens.refresh_token);
 }
 
 export function clearTokens() {
-  localStorage.removeItem(TOKEN_KEY);
-  localStorage.removeItem(REFRESH_KEY);
+  storage.remove(TOKEN_KEY);
+  storage.remove(REFRESH_KEY);
 }
 
 /** status 0 means the backend could not be reached at all. */
@@ -30,18 +32,37 @@ export class ApiError extends Error {
   }
 }
 
+/** A sentence for the learner, whatever went wrong. */
+export const errorText = (error: unknown) =>
+  error instanceof ApiError ? error.message : "Something went wrong. Please try again.";
+
+const NO_ANSWER =
+  process.env.NODE_ENV === "production"
+    ? "The server is not answering. Please try again in a minute."
+    : "Can't reach the backend. Check that it is running on port 8000.";
+
 async function send(endpoint: string, options: RequestInit): Promise<Response> {
   try {
-    return await fetch(`${API_BASE_URL}${endpoint}`, options);
+    // Without a limit, a button could say "please wait" forever
+    return await fetch(`${API_BASE_URL}${endpoint}`, { ...options, signal: AbortSignal.timeout?.(30_000) });
   } catch {
-    throw new ApiError(0, "Can't reach the backend. Check that it is running on port 8000.");
+    throw new ApiError(0, NO_ANSWER);
+  }
+}
+
+/** The answer as data. Something between us and the backend can also send a web page instead. */
+async function read<T>(response: Response): Promise<T> {
+  try {
+    return await response.json();
+  } catch {
+    throw new ApiError(0, NO_ANSWER);
   }
 }
 
 let refreshing: Promise<boolean> | null = null;
 
 async function renewToken(): Promise<boolean> {
-  const refresh_token = localStorage.getItem(REFRESH_KEY);
+  const refresh_token = storage.get(REFRESH_KEY);
   if (!refresh_token) return false;
   const response = await send("/auth/refresh", {
     method: "POST",
@@ -50,13 +71,15 @@ async function renewToken(): Promise<boolean> {
   });
   if (response.status === 401) return false;
   // A server problem is not a rejected login: keep the session and report the error
-  if (!response.ok) throw new ApiError(response.status, "The backend had a problem. Please try again.");
-  setTokens(await response.json());
+  if (!response.ok) throw new ApiError(response.status, "The server had a problem. Please try again in a minute.");
+  setTokens(await read<Tokens>(response));
   return true;
 }
 
 async function request<T>(method: string, endpoint: string, body?: unknown, retry = true): Promise<T> {
-  const token = localStorage.getItem(TOKEN_KEY);
+  // Logging in starts fresh. An old session must not turn "wrong password" into a page reload
+  const signingIn = endpoint === "/auth/login" || endpoint === "/auth/register";
+  const token = signingIn ? null : storage.get(TOKEN_KEY);
   if (!token && !endpoint.startsWith("/auth/")) {
     // Logged out in another tab
     window.location.href = "/login";
@@ -79,10 +102,10 @@ async function request<T>(method: string, endpoint: string, body?: unknown, retr
   }
   if (!response.ok) {
     const data = await response.json().catch(() => null);
-    const detail = typeof data?.detail === "string" ? data.detail : data?.detail?.[0]?.msg;
-    throw new ApiError(response.status, detail || "Something went wrong. Please try again.");
+    const detail = typeof data?.detail === "string" ? data.detail : "Something went wrong. Please try again.";
+    throw new ApiError(response.status, detail);
   }
-  return response.json();
+  return read<T>(response);
 }
 
 /** Today's date where the learner is, not in UTC. */
@@ -100,16 +123,27 @@ export const authApi = {
   me: () => request<User>("GET", "/auth/me"),
 };
 
-const dayPath = (track: string, day: number) => `/challenge/${track}/days/${day}`;
+const stepPath = ({ kind, number }: StepRef) => `/challenge/steps/${kind}/${number}`;
 
 export const challengeApi = {
-  overview: () => request<Overview>("GET", `/challenge/overview?today=${localToday()}`),
-  plan: (track: string) => request<TrackPlan>("GET", `/challenge/${track}`),
-  day: (track: string, day: number) => request<DayDetail>("GET", dayPath(track, day)),
-  tick: (track: string, day: number, key: string, done: boolean) =>
-    request<DayDetail>("PUT", `${dayPath(track, day)}/tasks`, { key, done, today: localToday() }),
-  saveNotes: (track: string, day: number, notes: string) =>
-    request<{ saved: boolean }>("PUT", `${dayPath(track, day)}/notes`, { notes }),
-  review: (track: string, day: number) =>
-    request<DayDetail>("POST", `${dayPath(track, day)}/review`, { today: localToday() }),
+  today: () => request<Step>("GET", `/challenge/today?today=${localToday()}`),
+  step: (step: StepRef) => request<Step>("GET", `${stepPath(step)}?today=${localToday()}`),
+  plan: (track: string) => request<TrackPlan>("GET", `/challenge/tracks/${track}`),
+  tick: (step: StepRef, track: string, key: string, done: boolean) =>
+    request<StepProgress>("PUT", `${stepPath(step)}/ticks`, { track, key, done, today: localToday() }),
+  saveNotes: ({ kind, number }: Place, notes: string) =>
+    request<{ saved: boolean }>(
+      "PUT", kind === "extra" ? `/challenge/extra/${number}/notes` : `${stepPath({ kind, number })}/notes`, { notes },
+    ),
+  // The learner's own topics and extra days
+  addTopic: (fields: TopicFields) => request<OwnTopic>("POST", "/challenge/topics", fields),
+  changeTopic: (id: number, fields: TopicFields) => request<OwnTopic>("PUT", `/challenge/topics/${id}`, fields),
+  tickTopic: (id: number, done: boolean) =>
+    request<OwnTopic>("PUT", `/challenge/topics/${id}/done`, { done, today: localToday() }),
+  deleteTopic: (id: number) => request<{ deleted: boolean }>("DELETE", `/challenge/topics/${id}`),
+  extraDays: () => request<ExtraDay[]>("GET", "/challenge/extra"),
+  addExtraDay: (title: string) => request<ExtraDay>("POST", "/challenge/extra", { title }),
+  renameExtraDay: (number: number, title: string) =>
+    request<{ title: string }>("PUT", `/challenge/extra/${number}`, { title }),
+  deleteExtraDay: (number: number) => request<{ deleted: boolean }>("DELETE", `/challenge/extra/${number}`),
 };

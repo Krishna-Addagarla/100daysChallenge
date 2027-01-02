@@ -32,7 +32,8 @@ def engine_options(database_url: str) -> dict:
 
 
 engine = create_async_engine(
-    settings.DATABASE_URL, echo=settings.DEBUG, **engine_options(settings.DATABASE_URL)
+    # Errors in the log must not show notes or other personal text
+    settings.DATABASE_URL, hide_parameters=True, **engine_options(settings.DATABASE_URL)
 )
 
 # Session factory

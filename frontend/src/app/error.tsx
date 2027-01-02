@@ -1,11 +1,11 @@
 "use client";
 
-export default function ErrorPage({ reset }: { error: Error; reset: () => void }) {
+import Message from "@/components/Message";
+
+export default function ErrorPage({ unstable_retry }: { error: Error; unstable_retry: () => void }) {
   return (
-    <main className="mx-auto max-w-xl p-8">
-      <h1 className="text-2xl font-bold">This page hit an error</h1>
-      <p className="my-4 text-ink-2">Your saved progress is not affected.</p>
-      <button onClick={reset} className="btn">Load it again</button>
-    </main>
+    <Message title="This page has a problem" text="Your saved progress is safe. Load the page again, or go back to today's list.">
+      <button onClick={() => unstable_retry()} className="btn btn-main">Load it again</button>
+    </Message>
   );
 }

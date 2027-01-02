@@ -5,7 +5,9 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { Loading } from "@/components/bits";
 import { useAuth } from "@/hooks/useAuth";
+import { storage } from "@/lib/storage";
 import type { TrackSlug } from "@/types";
 
 export const TRACK_LINKS: { slug: TrackSlug; label: string }[] = [
@@ -18,11 +20,16 @@ function toggleTheme() {
   const root = document.documentElement;
   const next = root.dataset.theme === "dark" ? "light" : "dark";
   root.dataset.theme = next;
-  try {
-    localStorage.setItem("theme", next);
-  } catch {
-    // Storage is blocked: the choice still applies until the page is reloaded.
-  }
+  storage.set("theme", next);
+}
+
+export function ThemeButton() {
+  return (
+    <button onClick={toggleTheme} className="nav-link cursor-pointer">
+      <span className="dark:hidden">Dark<span className="sr-only"> mode</span></span>
+      <span className="hidden dark:inline">Light<span className="sr-only"> mode</span></span>
+    </button>
+  );
 }
 
 export default function Shell({ track, children }: { track?: string; children: React.ReactNode }) {
@@ -34,59 +41,45 @@ export default function Shell({ track, children }: { track?: string; children: R
     if (status === "out") router.replace("/login");
   }, [status, router]);
 
-  if (status === "offline") {
-    return (
-      <main className="mx-auto max-w-xl p-8">
-        <h1 className="text-2xl font-bold">The backend is not running</h1>
-        <p className="my-4 text-ink-2">
-          Your progress is safe in the database. Start the backend on port 8000, then try again.
-        </p>
-        <button onClick={retry} className="btn">Try again</button>
-      </main>
-    );
-  }
-  if (!user) return <p className="p-8 text-ink-2">Loading…</p>;
-
   const links = [
-    { href: "/dashboard", label: "Today", slug: undefined as string | undefined },
-    ...TRACK_LINKS.map((t) => ({ href: `/track/${t.slug}`, label: t.label, slug: t.slug as string })),
+    { href: "/dashboard", label: "Today" },
+    { href: "/roadmap", label: "Roadmap" },
+    { href: "/extra", label: "Extra days" },
+    ...TRACK_LINKS.map((t) => ({ href: `/track/${t.slug}`, label: t.label })),
   ];
 
+  // The header stays in place while a page loads, so you can always go somewhere else
   return (
     <div data-track={track}>
       <header className="border-b border-line bg-panel">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 px-4 sm:px-6">
-          <nav aria-label="Main" className="-ml-2 flex min-w-0 overflow-x-auto">
-            {links.map(({ href, label, slug }) => {
-              const active = pathname.startsWith(href);
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  data-track={slug}
-                  aria-current={active ? "page" : undefined}
-                  className={`flex min-h-12 items-center whitespace-nowrap border-b-3 px-2 sm:px-3 ${
-                    active ? "border-accent font-semibold" : "border-transparent text-ink-2 hover:text-ink"
-                  }`}
-                >
-                  {label}
-                </Link>
-              );
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 px-3 py-1.5 sm:px-6">
+          <Link href="/dashboard" className="flex min-h-11 items-center px-1 text-lg font-bold">100 Days</Link>
+          <nav aria-label="Main" className="order-last grid w-full grid-cols-3 gap-1 pb-1 sm:flex lg:order-none lg:w-auto lg:pb-0">
+            {links.map(({ href, label }) => {
+              const active = pathname.startsWith(href) || (href === "/dashboard" && /^\/(day|practice)\//.test(pathname));
+              return <Link key={href} href={href} aria-current={active ? "page" : undefined} className="nav-link">{label}</Link>;
             })}
           </nav>
-          <div className="ml-auto flex min-h-12 items-center gap-4 text-sm">
-            <span className="hidden text-ink-2 sm:inline">{user.name}</span>
-            <button onClick={toggleTheme} className="min-h-11 cursor-pointer text-ink-2 underline hover:text-ink">
-              <span className="dark:hidden">Dark mode</span>
-              <span className="hidden dark:inline">Light mode</span>
-            </button>
-            <button onClick={logout} className="min-h-11 cursor-pointer text-ink-2 underline hover:text-ink">
-              Log out
-            </button>
+          <div className="ml-auto flex items-center text-sm">
+            {user && <span className="mr-2 hidden max-w-40 truncate text-ink-2 sm:inline">{user.name}</span>}
+            <ThemeButton />
+            <button onClick={logout} className="nav-link cursor-pointer">Log out</button>
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+        {status === "offline" ? (
+          <section role="alert" className="mx-auto max-w-xl rounded-xl border border-line bg-panel p-6">
+            <h1 className="text-2xl font-bold">The server is not answering</h1>
+            <p className="my-4 text-ink-2">
+              Your progress is safe. {process.env.NODE_ENV === "production"
+                ? "Check your internet connection, or wait a minute, and try again."
+                : "Start the backend on port 8000, then try again."}
+            </p>
+            <button onClick={retry} className="btn btn-main">Try again</button>
+          </section>
+        ) : user ? children : <Loading />}
+      </main>
     </div>
   );
 }

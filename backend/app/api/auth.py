@@ -5,6 +5,7 @@ Registration, login, token refresh, and user profile endpoints.
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -46,11 +47,12 @@ async def register(
     result = await db.execute(select(User).where(User.email == request.email))
     existing_user = result.scalar_one_or_none()
 
+    taken = HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail="An account with this email already exists. Please log in.",
+    )
     if existing_user:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="An account with this email already exists",
-        )
+        raise taken
 
     # Create user
     user = User(
@@ -59,7 +61,10 @@ async def register(
         name=request.name,
     )
     db.add(user)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:  # the same sign-up arrived twice at one moment
+        raise taken from None
     await db.refresh(user)
 
     # Generate tokens
@@ -87,7 +92,7 @@ async def login(
     if not user or not verify_password(request.password, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid email or password",
+            detail="The email or the password is not right. Please try again.",
         )
 
     if not user.is_active:

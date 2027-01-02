@@ -1,0 +1,163 @@
+{
+ "agentic-ai": [
+  {"short": "LLM core", "builds_on": "",
+   "rows": [
+    [{"col": 1, "title": "Tokens and sampling", "days": "1"}, {"col": 3, "title": "LLM APIs and async code", "days": "6-7"}],
+    [{"col": 1, "title": "Attention and a mini-GPT", "days": "2-3", "from": [1]}, {"col": 3, "title": "Prompts and JSON output", "days": "8-9", "from": [3]}],
+    [{"col": 1, "title": "KV cache, choosing a model", "days": "4-5", "from": [1]}, {"col": 3, "title": "Tool calling", "days": "10", "from": [3]}],
+    [{"col": 3, "title": "The agent loop", "days": "11", "from": [3]}]
+   ],
+   "checkpoint": {"title": "Project 1: a terminal coding agent", "days": "12", "kind": "project"}},
+  {"short": "RAG", "builds_on": "LLM APIs, prompts and JSON output",
+   "rows": [
+    [{"col": 1, "title": "Embeddings and indexes", "days": "13-14"}, {"col": 3, "title": "Parsing and chunking", "days": "15"}],
+    [{"col": 2, "title": "Hybrid search, reranking", "days": "16-17", "from": [1, 3]}, {"col": 3, "title": "Tables, images, SQL", "days": "24", "from": [3]}],
+    [{"col": 1, "title": "Query routing", "days": "18", "from": [2]}, {"col": 2, "title": "Measuring RAG", "days": "19-20", "from": [2]}, {"col": 3, "title": "Context and access", "days": "21", "from": [2]}],
+    [{"col": 1, "title": "Graph RAG and agentic RAG", "days": "22-23", "from": [1]}]
+   ],
+   "checkpoint": {"title": "Project 2: a production RAG service", "days": "25-28", "kind": "project"}},
+  {"short": "LangGraph", "builds_on": "tool calling and the agent loop",
+   "rows": [
+    [{"col": 2, "title": "LangChain basics", "days": "29"}],
+    [{"col": 2, "title": "Graphs, state and routing", "days": "30-32", "from": [2]}],
+    [{"col": 1, "title": "Checkpoints, time travel", "days": "34-35", "from": [2]}, {"col": 2, "title": "Tools and ReAct", "days": "33", "from": [2]}, {"col": 3, "title": "Streaming, parallel runs", "days": "38-40", "from": [2]}],
+    [{"col": 1, "title": "Approvals and recovery", "days": "36-37", "from": [1]}, {"col": 2, "title": "Memory", "days": "41-42", "from": [1]}, {"col": 3, "title": "Runtime, middleware", "days": "43-44", "from": [2, 3]}],
+    [{"col": 2, "title": "Testing and tracing", "days": "45", "from": [1, 2, 3]}]
+   ],
+   "checkpoint": {"title": "Project 3: a support agent with refunds", "days": "46-48", "kind": "project"}},
+  {"short": "Agents", "builds_on": "the agent loop, RAG and LangGraph",
+   "rows": [
+    [{"col": 2, "title": "Workflow patterns", "days": "49"}],
+    [{"col": 1, "title": "Planning and reflection", "days": "50-51", "from": [2]}, {"col": 2, "title": "Context engineering", "days": "52", "from": [2]}, {"col": 3, "title": "Tool design", "days": "53", "from": [2]}],
+    [{"col": 1, "title": "Multi-agent systems", "days": "56-57", "from": [1, 2]}, {"col": 3, "title": "MCP", "days": "54-55", "from": [3]}],
+    [{"col": 1, "title": "Deep agents, SDKs, A2A", "days": "58", "from": [1, 3]}, {"col": 3, "title": "Coding, browser, voice agents", "days": "59-60", "from": [3]}]
+   ],
+   "checkpoint": {"title": "Project 4: a deep research system", "days": "61-62", "kind": "project"}},
+  {"short": "Evals and safety", "builds_on": "your projects 1 to 4",
+   "rows": [
+    [{"col": 1, "title": "Evals and LLM judges", "days": "63-64"}, {"col": 3, "title": "Prompt injection", "days": "68"}],
+    [{"col": 1, "title": "Agent evals, statistics", "days": "65-66", "from": [1]}, {"col": 2, "title": "Tracing and dashboards", "days": "67", "from": [1]}, {"col": 3, "title": "Guardrails, sandboxes", "days": "69-70", "from": [3]}],
+    [{"col": 2, "title": "Reliability and cost", "days": "71-72", "from": [2]}, {"col": 3, "title": "Attack your own projects", "days": "73", "from": [3]}]
+   ],
+   "checkpoint": {"title": "Project 5: an evaluation platform", "days": "74-76", "kind": "project"}},
+  {"short": "Production", "builds_on": "agents, evals and safety",
+   "rows": [
+    [{"col": 1, "title": "Serving agents", "days": "77"}, {"col": 3, "title": "Serving open models", "days": "82"}],
+    [{"col": 1, "title": "Tenants, queues, workers", "days": "78-79", "from": [1]}, {"col": 3, "title": "LoRA, DPO, distillation", "days": "83-84", "from": [3]}],
+    [{"col": 1, "title": "CI/CD and scaling", "days": "80-81", "from": [1]}]
+   ],
+   "checkpoint": {"title": "Capstone: your own agent platform", "days": "85-90", "kind": "project"}},
+  {"short": "Interview", "builds_on": "everything before",
+   "rows": [
+    [{"col": 1, "title": "AI design rounds", "days": "91-93"}, {"col": 2, "title": "Coding round", "days": "96"}, {"col": 3, "title": "Theory and ML basics", "days": "94-95"}],
+    [{"col": 2, "title": "Resume and full mock", "days": "97-98", "from": [1, 2, 3], "kind": "mock"}],
+    [{"col": 2, "title": "Repair, then apply", "days": "99-100", "from": [2]}]
+   ]}
+ ],
+ "dsa": [
+  {"short": "Arrays", "builds_on": "",
+   "rows": [
+    [{"col": 2, "title": "Big-O and Python costs", "days": "1"}],
+    [{"col": 1, "title": "Arrays in place", "days": "2", "from": [2]}, {"col": 3, "title": "Hash maps", "days": "3-4", "from": [2]}],
+    [{"col": 1, "title": "Two pointers", "days": "8-9", "from": [1]}, {"col": 2, "title": "Matrices and strings", "days": "10-11", "from": [1, 3]}, {"col": 3, "title": "Prefix sums and Kadane", "days": "5-7", "from": [3]}]
+   ],
+   "checkpoint": {"title": "Review and mock interview 1", "days": "12", "kind": "mock"}},
+  {"short": "Windows to lists", "builds_on": "two pointers and hash maps",
+   "rows": [
+    [{"col": 1, "title": "Sliding window", "days": "13-16"}, {"col": 2, "title": "Stacks", "days": "17-18"}, {"col": 3, "title": "Binary search", "days": "22-23"}],
+    [{"col": 1, "title": "Linked lists", "days": "26-28"}, {"col": 2, "title": "Monotonic stack, deque", "days": "19-21", "from": [1, 2]}, {"col": 3, "title": "Search on the answer", "days": "24-25", "from": [3]}],
+    [{"col": 1, "title": "LRU cache", "days": "29", "from": [1]}]
+   ],
+   "checkpoint": {"title": "Review and mock interview 2", "days": "30", "kind": "mock"}},
+  {"short": "Trees, heaps", "builds_on": "stacks and linked lists",
+   "rows": [
+    [{"col": 2, "title": "Recursion and sorting", "days": "31-32"}],
+    [{"col": 2, "title": "Trees: DFS and BFS", "days": "33-35", "from": [2]}],
+    [{"col": 1, "title": "Search trees, tree DP", "days": "36-40", "from": [2]}, {"col": 2, "title": "Heaps", "days": "41-43", "from": [2]}, {"col": 3, "title": "Tries", "days": "46-47", "from": [2]}],
+    [{"col": 2, "title": "Intervals, sweep line", "days": "44-45", "from": [2]}]
+   ],
+   "checkpoint": {"title": "Review and mock interview 3", "days": "48", "kind": "mock"}},
+  {"short": "Graphs", "builds_on": "recursion, trees and heaps",
+   "rows": [
+    [{"col": 1, "title": "Backtracking", "days": "49-52"}, {"col": 2, "title": "Graphs: DFS and BFS", "days": "53-55"}],
+    [{"col": 1, "title": "Searching states", "days": "60", "from": [1, 2]}, {"col": 2, "title": "Topological sort", "days": "56-57", "from": [2]}, {"col": 3, "title": "Union-find", "days": "58-59", "from": [2]}],
+    [{"col": 1, "title": "Dijkstra", "days": "61-62", "from": [1]}, {"col": 2, "title": "Bridges, Euler paths", "days": "65", "from": [2]}, {"col": 3, "title": "Spanning trees", "days": "63", "from": [3]}],
+    [{"col": 1, "title": "All-pairs paths", "days": "64", "from": [1]}]
+   ],
+   "checkpoint": {"title": "Review and mock interview 4", "days": "66", "kind": "mock"}},
+  {"short": "DP and greedy", "builds_on": "recursion and backtracking",
+   "rows": [
+    [{"col": 2, "title": "From brute force to DP", "days": "67"}],
+    [{"col": 1, "title": "One-row DP", "days": "68", "from": [2]}, {"col": 2, "title": "Greedy with proof", "days": "82-84", "from": [2]}, {"col": 3, "title": "Grid DP", "days": "72", "from": [2]}],
+    [{"col": 1, "title": "Knapsack and LIS", "days": "69-71", "from": [1]}, {"col": 2, "title": "State machines", "days": "76-77", "from": [1]}, {"col": 3, "title": "String DP", "days": "73-75", "from": [3]}],
+    [{"col": 1, "title": "DP with binary search", "days": "81", "from": [1]}, {"col": 2, "title": "Intervals, trees, bitmasks", "days": "78-80", "from": [3]}, {"col": 3, "title": "Pattern matching", "days": "85", "from": [3]}]
+   ],
+   "checkpoint": {"title": "Review and mock interview 5", "days": "86", "kind": "mock"}},
+  {"short": "Tools", "builds_on": "binary search, heaps and tries",
+   "rows": [
+    [{"col": 1, "title": "Bits and maths", "days": "87-89"}, {"col": 2, "title": "Range queries", "days": "90"}, {"col": 3, "title": "String matching", "days": "91"}],
+    [{"col": 2, "title": "Designing data structures", "days": "92-93"}]
+   ]},
+  {"short": "Interview", "builds_on": "everything before",
+   "rows": [
+    [{"col": 2, "title": "Company-style rounds", "days": "94-96"}],
+    [{"col": 2, "title": "Full mock, then repair", "days": "97-98", "from": [2], "kind": "mock"}],
+    [{"col": 2, "title": "Speed tests, final test", "days": "99-100", "from": [2]}]
+   ]}
+ ],
+ "system-design": [
+  {"short": "Basics", "builds_on": "",
+   "rows": [
+    [{"col": 2, "title": "Life of a request", "days": "1"}],
+    [{"col": 1, "title": "Estimation", "days": "2", "from": [2]}, {"col": 2, "title": "HTTP and APIs", "days": "3-4", "from": [2]}, {"col": 3, "title": "Servers and threads", "days": "5", "from": [2]}],
+    [{"col": 1, "title": "Caching and CDN", "days": "7-9", "from": [1, 2]}, {"col": 2, "title": "Rate limits", "days": "10", "from": [2]}, {"col": 3, "title": "Load balancing", "days": "6", "from": [3]}],
+    [{"col": 2, "title": "Timeouts and latency", "days": "11-12", "from": [2, 3]}],
+    [{"col": 2, "title": "Interview framework", "days": "13", "from": [2]}]
+   ],
+   "checkpoint": {"title": "Case study: a URL shortener", "days": "14", "kind": "project"}},
+  {"short": "Data", "builds_on": "estimation, caching and APIs",
+   "rows": [
+    [{"col": 1, "title": "Storage engines", "days": "15"}, {"col": 3, "title": "Data models, NoSQL", "days": "19-20"}],
+    [{"col": 1, "title": "Indexes, transactions", "days": "16-18", "from": [1]}, {"col": 2, "title": "Replication", "days": "21-22", "from": [1, 3]}, {"col": 3, "title": "Partitioning", "days": "23-24", "from": [3]}],
+    [{"col": 1, "title": "PostgreSQL at scale", "days": "26", "from": [1]}, {"col": 2, "title": "Search, maps, time series", "days": "27-30", "from": [1]}, {"col": 3, "title": "Dynamo and Cassandra", "days": "25", "from": [2, 3]}],
+    [{"col": 3, "title": "Three case studies", "days": "31-33", "from": [3]}]
+   ],
+   "checkpoint": {"title": "Review and mock interview 1", "days": "34", "kind": "mock"}},
+  {"short": "Distributed", "builds_on": "replication and partitioning",
+   "rows": [
+    [{"col": 1, "title": "Consistency and clocks", "days": "35-36"}, {"col": 3, "title": "Queues", "days": "43"}],
+    [{"col": 1, "title": "Gossip and Raft", "days": "37-39", "from": [1]}, {"col": 3, "title": "Kafka", "days": "44-45", "from": [3]}],
+    [{"col": 1, "title": "Locks and leases", "days": "40", "from": [1]}, {"col": 2, "title": "Sagas and outbox", "days": "41-42", "from": [1, 3]}, {"col": 3, "title": "Streams and batch", "days": "46-47", "from": [3]}],
+    [{"col": 1, "title": "Classic papers", "days": "48", "from": [1]}, {"col": 2, "title": "Services and CQRS", "days": "49", "from": [2]}]
+   ],
+   "checkpoint": {"title": "Review and mock interview 2", "days": "50", "kind": "mock"}},
+  {"short": "Operate", "builds_on": "load balancing and replication",
+   "rows": [
+    [{"col": 1, "title": "Containers", "days": "51"}, {"col": 2, "title": "Security", "days": "54"}, {"col": 3, "title": "Low-level design", "days": "57-58"}],
+    [{"col": 1, "title": "Deploy and monitor", "days": "52-53", "from": [1]}],
+    [{"col": 1, "title": "Regions, cost, chaos", "days": "55-56", "from": [1]}]
+   ]},
+  {"short": "Case studies", "builds_on": "all the parts above",
+   "rows": [
+    [{"col": 1, "title": "Feeds", "days": "59-60"}, {"col": 2, "title": "Chat and alerts", "days": "61-62"}, {"col": 3, "title": "Video", "days": "63"}],
+    [{"col": 1, "title": "Maps and places", "days": "64-65"}, {"col": 2, "title": "Tickets", "days": "66"}, {"col": 3, "title": "Files and documents", "days": "67-68"}],
+    [{"col": 2, "title": "Mock 3: carpool", "days": "69", "from": [1, 2, 3], "kind": "mock"}],
+    [{"col": 1, "title": "Typeahead, crawler", "days": "70-71"}, {"col": 2, "title": "Queues and counting", "days": "72-74"}, {"col": 3, "title": "Money and stock", "days": "75-77"}],
+    [{"col": 2, "title": "Metrics, jobs, storage", "days": "78-80", "from": [2]}],
+    [{"col": 2, "title": "Mock 4: auctions", "days": "81", "from": [2], "kind": "mock"}],
+    [{"col": 1, "title": "Web search", "days": "82"}, {"col": 2, "title": "Delivery, online judge", "days": "83-84"}, {"col": 3, "title": "Video calls, cache", "days": "85-86"}]
+   ]},
+  {"short": "ML", "builds_on": "caching, queues and storage",
+   "rows": [
+    [{"col": 2, "title": "ML design framework", "days": "87"}],
+    [{"col": 1, "title": "Ranking and ads", "days": "88-89", "from": [2]}, {"col": 3, "title": "LLM serving", "days": "90", "from": [2]}],
+    [{"col": 3, "title": "RAG and agent platforms", "days": "91-92", "from": [3]}]
+   ]},
+  {"short": "Interview", "builds_on": "everything before",
+   "rows": [
+    [{"col": 1, "title": "Trade-off drills", "days": "93"}, {"col": 3, "title": "Your own stories", "days": "94-95"}],
+    [{"col": 2, "title": "Mocks 5 and 6", "days": "96-97", "from": [1, 3], "kind": "mock"}],
+    [{"col": 2, "title": "Repair and full loop", "days": "98-100", "from": [2]}]
+   ]}
+ ]
+}

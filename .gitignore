@@ -47,3 +47,6 @@ htmlcov/
 
 # ─── Claude Code ───
 .claude/settings.local.json
+
+# Lessons that are still being written
+drafts/

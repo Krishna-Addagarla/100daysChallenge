@@ -17,7 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 from app.services import challenge_content as cc  # noqa: E402
-from app.services.challenge_progress import MAX_DAILY_MINUTES, planned_minutes  # noqa: E402
+from app.services.challenge_plan import get_plan  # noqa: E402
 
 
 def build_catalog(dump: Path) -> None:
@@ -60,6 +60,11 @@ async def check_links(urls: list[str]) -> int:
                     return url, 404
                 if title and re.search(r"^\s*(sign in|log ?in)\b", title[1], re.I):
                     return url, "login page"
+                # A page can open and still have nothing to read
+                text = re.sub(r"(?is)<(script|style).*?</\1>|<[^>]+>", " ", r.text)
+                is_page = "html" in r.headers.get("content-type", "") and "youtu" not in url
+                if r.status_code == 200 and is_page and len(text.split()) < 150:
+                    return url, 206
                 return url, r.status_code
             except httpx.HTTPError as exc:
                 return url, type(exc).__name__
@@ -68,7 +73,7 @@ async def check_links(urls: list[str]) -> int:
         results = await asyncio.gather(*(one(client, u) for u in urls))
     dead = [r for r in results if r[1] in (404, 410) or isinstance(r[1], str)]
     unsure = [r for r in results if r not in dead and r[1] != 200]
-    for label, rows in (("DEAD", dead), ("COULD NOT CONFIRM (site blocks scripts)", unsure)):
+    for label, rows in (("DEAD", dead), ("COULD NOT CONFIRM (blocks scripts, or almost empty: open it in a browser)", unsure)):
         for url, status in sorted(rows):
             print(f"{label}: {status} {url}")
     print(f"links: {len(urls)} checked, {len(dead)} dead, {len(unsure)} unconfirmed")
@@ -89,26 +94,32 @@ def main() -> int:
             _, days = cc.parse_markdown(f.read_text(encoding="utf-8"), f.name)
             groups.append((slug, days))
             errors += [e for d in days for e in cc.check_day(slug, d)]
+            errors += [e for d in days for e in cc.check_guide(slug, d)]
     else:
         tracks = {s: cc.load_track(s) for s in cc.TRACKS}
         groups = [(s, t.days) for s, t in tracks.items()]
-        daily = {n: planned_minutes(tracks, n) for n in range(1, cc.TOTAL_DAYS + 1)}
-        longest = max(daily, key=daily.get)
-        print(f"all tracks with revision: avg {sum(daily.values()) / len(daily):.0f} min/day, "
-              f"longest is day {longest} with {daily[longest]} min")
-        errors += [f"day {n}: {m} min with revision, the limit is {MAX_DAILY_MINUTES}"
-                   for n, m in daily.items() if m > MAX_DAILY_MINUTES]
+        _, steps = get_plan()  # also checks professor.md and the 6-hour limit
+        professor = (cc.CONTENT_DIR / "professor.md").read_text(encoding="utf-8")
+        urls |= set(re.findall(r"\]\((https?://[^)]+)\)", professor))
+        ready = [f"{s} {sum(not cc.check_guide(s, d) for d in t.days)}" for s, t in tracks.items()]
+        print(f"days in the study-guide style, out of 100: {', '.join(ready)}")
+        for kind in ("day", "practice"):
+            minutes = {s.number: s.minutes for s in steps if s.kind == kind}
+            longest = max(minutes, key=minutes.get)
+            print(f"{kind}: {len(minutes)}, avg {sum(minutes.values()) / len(minutes):.0f} min, "
+                  f"longest is number {longest} with {minutes[longest]} min")
 
     for slug, days in groups:
         tasks = [t for d in days for t in d.tasks]
         kinds = Counter("redo" if t.redo else t.kind for t in tasks)
-        words = sum(len(f"{t.title} {t.detail} {t.answer}".split()) for t in tasks)
+        words = sum(len(f"{t.title} {t.detail} {t.lesson} {t.done_when} {t.asks} {t.answer}".split()) for t in tasks)
         numbers = [d.number for d in days]
         print(f"{slug}: {len(days)} days ({min(numbers)}-{max(numbers)}), {dict(kinds)}, "
               f"{words} words, avg {sum(d.minutes for d in days) / len(days):.0f} min/day")
         solved = Counter(t.number for t in tasks if t.kind == "solve" and not t.redo)
         errors += [f"{slug}: problem {n} is new on {c} days" for n, c in solved.items() if c > 1]
         urls |= {r.url for d in days for r in d.resources}
+        urls |= {t.learn.url for t in tasks if t.learn}
     for e in errors:
         print("ERROR", e)
     dead = asyncio.run(check_links(sorted(urls))) if "--links" in args else 0

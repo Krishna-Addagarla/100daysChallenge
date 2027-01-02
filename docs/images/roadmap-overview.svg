@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1210 364" width="1210" height="364" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img">
+<title>Roadmap of all three tracks</title>
+<rect width="1210" height="364" fill="#ffffff"/>
+<text x="20" y="44" font-size="26" text-anchor="start" font-weight="700" fill="#1e1f22">The roadmap: 20 weeks, three tracks side by side</text>
+<path d="M130 74V318" stroke="#dcdfe4"/>
+<text x="156.5" y="88" font-size="13" text-anchor="middle" font-weight="400" fill="#4e5058">1</text>
+<path d="M183 74V318" stroke="#dcdfe4"/>
+<text x="209.5" y="88" font-size="13" text-anchor="middle" font-weight="400" fill="#4e5058">2</text>
+<path d="M236 74V318" stroke="#dcdfe4"/>
+<text x="262.5" y="88" font-size="13" text-anchor="middle" font-weight="400" fill="#4e5058">3</text>
+<path d="M289 74V318" stroke="#dcdfe4"/>
+<text x="315.5" y="88" font-size="13" text-anchor="middle" font-weight="400" fill="#4e5058">4</text>
+<path d="M342 74V318" stroke="#dcdfe4"/>
+<text x="368.5" y="88" font-size="13" text-anchor="middle" font-weight="400" fill="#4e5058">5</text>
+<path d="M395 74V318" stroke="#dcdfe4"/>
+<text x="421.5" y="88" font-size="13" text-anchor="middle" font-weight="400" fill="#4e5058">6</text>
+<path d="M448 74V318" stroke="#dcdfe4"/>
+<text x="474.5" y="88" font-size="13" text-anchor="middle" font-weight="400" fill="#4e5058">7</text>
+<path d="M501 74V318" stroke="#dcdfe4"/>
+<text x="527.5" y="88" font-size="13" text-anchor="middle" font-weight="400" fill="#4e5058">8</text>
+<path d="M554 74V318" stroke="#dcdfe4"/>
+<text x="580.5" y="88" font-size="13" text-anchor="middle" font-weight="400" fill="#4e5058">9</text>
+<path d="M607 74V318" stroke="#dcdfe4"/>
+<text x="633.5" y="88" font-size="13" text-anchor="middle" font-weight="400" fill="#4e5058">10</text>
+<path d="M660 74V318" stroke="#dcdfe4"/>
+<text x="686.5" y="88" font-size="13" text-anchor="middle" font-weight="400" fill="#4e5058">11</text>
+<path d="M713 74V318" stroke="#dcdfe4"/>
+<text x="739.5" y="88" font-size="13" text-anchor="middle" font-weight="400" fill="#4e5058">12</text>
+<path d="M766 74V318" stroke="#dcdfe4"/>
+<text x="792.5" y="88" font-size="13" text-anchor="middle" font-weight="400" fill="#4e5058">13</text>
+<path d="M819 74V318" stroke="#dcdfe4"/>
+<text x="845.5" y="88" font-size="13" text-anchor="middle" font-weight="400" fill="#4e5058">14</text>
+<path d="M872 74V318" stroke="#dcdfe4"/>
+<text x="898.5" y="88" font-size="13" text-anchor="middle" font-weight="400" fill="#4e5058">15</text>
+<path d="M925 74V318" stroke="#dcdfe4"/>
+<text x="951.5" y="88" font-size="13" text-anchor="middle" font-weight="400" fill="#4e5058">16</text>
+<path d="M978 74V318" stroke="#dcdfe4"/>
+<text x="1004.5" y="88" font-size="13" text-anchor="middle" font-weight="400" fill="#4e5058">17</text>
+<path d="M1031 74V318" stroke="#dcdfe4"/>
+<text x="1057.5" y="88" font-size="13" text-anchor="middle" font-weight="400" fill="#4e5058">18</text>
+<path d="M1084 74V318" stroke="#dcdfe4"/>
+<text x="1110.5" y="88" font-size="13" text-anchor="middle" font-weight="400" fill="#4e5058">19</text>
+<path d="M1137 74V318" stroke="#dcdfe4"/>
+<text x="1163.5" y="88" font-size="13" text-anchor="middle" font-weight="400" fill="#4e5058">20</text>
+<text x="20" y="88" font-size="13" text-anchor="start" font-weight="400" fill="#4e5058">Week</text>
+<text x="20" y="136" font-size="15" text-anchor="start" font-weight="700" fill="#4752c4">Agentic AI</text>
+<rect x="131" y="101" width="125.2" height="64" rx="7" fill="#ffffff"/><rect x="131" y="101" width="125.2" height="64" rx="7" fill="#4752c4" fill-opacity="0.14" stroke="#4752c4" stroke-width="1.5"/>
+<text x="193.6" y="130" font-size="13" text-anchor="middle" font-weight="600" fill="#1e1f22">LLM core</text>
+<text x="193.6" y="149" font-size="12" text-anchor="middle" font-weight="400" fill="#4e5058">1-12</text>
+<rect x="258.2" y="101" width="167.6" height="64" rx="7" fill="#ffffff"/><rect x="258.2" y="101" width="167.6" height="64" rx="7" fill="#4752c4" fill-opacity="0.14" stroke="#4752c4" stroke-width="1.5"/>
+<text x="342" y="130" font-size="13" text-anchor="middle" font-weight="600" fill="#1e1f22">RAG</text>
+<text x="342" y="149" font-size="12" text-anchor="middle" font-weight="400" fill="#4e5058">13-28</text>
+<rect x="427.8" y="101" width="210" height="64" rx="7" fill="#ffffff"/><rect x="427.8" y="101" width="210" height="64" rx="7" fill="#4752c4" fill-opacity="0.14" stroke="#4752c4" stroke-width="1.5"/>
+<text x="532.8" y="130" font-size="13" text-anchor="middle" font-weight="600" fill="#1e1f22">LangGraph</text>
+<text x="532.8" y="149" font-size="12" text-anchor="middle" font-weight="400" fill="#4e5058">29-48</text>
+<rect x="639.8" y="101" width="146.4" height="64" rx="7" fill="#ffffff"/><rect x="639.8" y="101" width="146.4" height="64" rx="7" fill="#4752c4" fill-opacity="0.14" stroke="#4752c4" stroke-width="1.5"/>
+<text x="713" y="130" font-size="13" text-anchor="middle" font-weight="600" fill="#1e1f22">Agents</text>
+<text x="713" y="149" font-size="12" text-anchor="middle" font-weight="400" fill="#4e5058">49-62</text>
+<rect x="788.2" y="101" width="146.4" height="64" rx="7" fill="#ffffff"/><rect x="788.2" y="101" width="146.4" height="64" rx="7" fill="#4752c4" fill-opacity="0.14" stroke="#4752c4" stroke-width="1.5"/>
+<text x="861.4" y="130" font-size="13" text-anchor="middle" font-weight="600" fill="#1e1f22">Evals and safety</text>
+<text x="861.4" y="149" font-size="12" text-anchor="middle" font-weight="400" fill="#4e5058">63-76</text>
+<rect x="936.6" y="101" width="146.4" height="64" rx="7" fill="#ffffff"/><rect x="936.6" y="101" width="146.4" height="64" rx="7" fill="#4752c4" fill-opacity="0.14" stroke="#4752c4" stroke-width="1.5"/>
+<text x="1009.8" y="130" font-size="13" text-anchor="middle" font-weight="600" fill="#1e1f22">Production</text>
+<text x="1009.8" y="149" font-size="12" text-anchor="middle" font-weight="400" fill="#4e5058">77-90</text>
+<rect x="1085" y="101" width="104" height="64" rx="7" fill="#ffffff"/><rect x="1085" y="101" width="104" height="64" rx="7" fill="#4752c4" fill-opacity="0.14" stroke="#4752c4" stroke-width="1.5"/>
+<text x="1137" y="130" font-size="13" text-anchor="middle" font-weight="600" fill="#1e1f22">Interview</text>
+<text x="1137" y="149" font-size="12" text-anchor="middle" font-weight="400" fill="#4e5058">91-100</text>
+<text x="20" y="210" font-size="15" text-anchor="start" font-weight="700" fill="#18733c">DSA</text>
+<rect x="131" y="175" width="125.2" height="64" rx="7" fill="#ffffff"/><rect x="131" y="175" width="125.2" height="64" rx="7" fill="#18733c" fill-opacity="0.14" stroke="#18733c" stroke-width="1.5"/>
+<text x="193.6" y="204" font-size="13" text-anchor="middle" font-weight="600" fill="#1e1f22">Arrays</text>
+<text x="193.6" y="223" font-size="12" text-anchor="middle" font-weight="400" fill="#4e5058">1-12</text>
+<rect x="258.2" y="175" width="188.8" height="64" rx="7" fill="#ffffff"/><rect x="258.2" y="175" width="188.8" height="64" rx="7" fill="#18733c" fill-opacity="0.14" stroke="#18733c" stroke-width="1.5"/>
+<text x="352.6" y="204" font-size="13" text-anchor="middle" font-weight="600" fill="#1e1f22">Windows to lists</text>
+<text x="352.6" y="223" font-size="12" text-anchor="middle" font-weight="400" fill="#4e5058">13-30</text>
+<rect x="449" y="175" width="188.8" height="64" rx="7" fill="#ffffff"/><rect x="449" y="175" width="188.8" height="64" rx="7" fill="#18733c" fill-opacity="0.14" stroke="#18733c" stroke-width="1.5"/>
+<text x="543.4" y="204" font-size="13" text-anchor="middle" font-weight="600" fill="#1e1f22">Trees, heaps</text>
+<text x="543.4" y="223" font-size="12" text-anchor="middle" font-weight="400" fill="#4e5058">31-48</text>
+<rect x="639.8" y="175" width="188.8" height="64" rx="7" fill="#ffffff"/><rect x="639.8" y="175" width="188.8" height="64" rx="7" fill="#18733c" fill-opacity="0.14" stroke="#18733c" stroke-width="1.5"/>
+<text x="734.2" y="204" font-size="13" text-anchor="middle" font-weight="600" fill="#1e1f22">Graphs</text>
+<text x="734.2" y="223" font-size="12" text-anchor="middle" font-weight="400" fill="#4e5058">49-66</text>
+<rect x="830.6" y="175" width="210" height="64" rx="7" fill="#ffffff"/><rect x="830.6" y="175" width="210" height="64" rx="7" fill="#18733c" fill-opacity="0.14" stroke="#18733c" stroke-width="1.5"/>
+<text x="935.6" y="204" font-size="13" text-anchor="middle" font-weight="600" fill="#1e1f22">DP and greedy</text>
+<text x="935.6" y="223" font-size="12" text-anchor="middle" font-weight="400" fill="#4e5058">67-86</text>
+<rect x="1042.6" y="175" width="72.2" height="64" rx="7" fill="#ffffff"/><rect x="1042.6" y="175" width="72.2" height="64" rx="7" fill="#18733c" fill-opacity="0.14" stroke="#18733c" stroke-width="1.5"/>
+<text x="1078.7" y="204" font-size="13" text-anchor="middle" font-weight="600" fill="#1e1f22">Tools</text>
+<text x="1078.7" y="223" font-size="12" text-anchor="middle" font-weight="400" fill="#4e5058">87-93</text>
+<rect x="1116.8" y="175" width="72.2" height="64" rx="7" fill="#ffffff"/><rect x="1116.8" y="175" width="72.2" height="64" rx="7" fill="#18733c" fill-opacity="0.14" stroke="#18733c" stroke-width="1.5"/>
+<text x="1152.9" y="204" font-size="13" text-anchor="middle" font-weight="600" fill="#1e1f22">Interview</text>
+<text x="1152.9" y="223" font-size="12" text-anchor="middle" font-weight="400" fill="#4e5058">94-100</text>
+<text x="20" y="284" font-size="15" text-anchor="start" font-weight="700" fill="#b81f72">System Design</text>
+<rect x="131" y="249" width="146.4" height="64" rx="7" fill="#ffffff"/><rect x="131" y="249" width="146.4" height="64" rx="7" fill="#b81f72" fill-opacity="0.14" stroke="#b81f72" stroke-width="1.5"/>
+<text x="204.2" y="278" font-size="13" text-anchor="middle" font-weight="600" fill="#1e1f22">Basics</text>
+<text x="204.2" y="297" font-size="12" text-anchor="middle" font-weight="400" fill="#4e5058">1-14</text>
+<rect x="279.4" y="249" width="210" height="64" rx="7" fill="#ffffff"/><rect x="279.4" y="249" width="210" height="64" rx="7" fill="#b81f72" fill-opacity="0.14" stroke="#b81f72" stroke-width="1.5"/>
+<text x="384.4" y="278" font-size="13" text-anchor="middle" font-weight="600" fill="#1e1f22">Data</text>
+<text x="384.4" y="297" font-size="12" text-anchor="middle" font-weight="400" fill="#4e5058">15-34</text>
+<rect x="491.4" y="249" width="167.6" height="64" rx="7" fill="#ffffff"/><rect x="491.4" y="249" width="167.6" height="64" rx="7" fill="#b81f72" fill-opacity="0.14" stroke="#b81f72" stroke-width="1.5"/>
+<text x="575.2" y="278" font-size="13" text-anchor="middle" font-weight="600" fill="#1e1f22">Distributed</text>
+<text x="575.2" y="297" font-size="12" text-anchor="middle" font-weight="400" fill="#4e5058">35-50</text>
+<rect x="661" y="249" width="82.8" height="64" rx="7" fill="#ffffff"/><rect x="661" y="249" width="82.8" height="64" rx="7" fill="#b81f72" fill-opacity="0.14" stroke="#b81f72" stroke-width="1.5"/>
+<text x="702.4" y="278" font-size="13" text-anchor="middle" font-weight="600" fill="#1e1f22">Operate</text>
+<text x="702.4" y="297" font-size="12" text-anchor="middle" font-weight="400" fill="#4e5058">51-58</text>
+<rect x="745.8" y="249" width="294.8" height="64" rx="7" fill="#ffffff"/><rect x="745.8" y="249" width="294.8" height="64" rx="7" fill="#b81f72" fill-opacity="0.14" stroke="#b81f72" stroke-width="1.5"/>
+<text x="893.2" y="278" font-size="13" text-anchor="middle" font-weight="600" fill="#1e1f22">Case studies</text>
+<text x="893.2" y="297" font-size="12" text-anchor="middle" font-weight="400" fill="#4e5058">59-86</text>
+<rect x="1042.6" y="249" width="61.6" height="64" rx="7" fill="#ffffff"/><rect x="1042.6" y="249" width="61.6" height="64" rx="7" fill="#b81f72" fill-opacity="0.14" stroke="#b81f72" stroke-width="1.5"/>
+<text x="1073.4" y="278" font-size="13" text-anchor="middle" font-weight="600" fill="#1e1f22">ML</text>
+<text x="1073.4" y="297" font-size="12" text-anchor="middle" font-weight="400" fill="#4e5058">87-92</text>
+<rect x="1106.2" y="249" width="82.8" height="64" rx="7" fill="#ffffff"/><rect x="1106.2" y="249" width="82.8" height="64" rx="7" fill="#b81f72" fill-opacity="0.14" stroke="#b81f72" stroke-width="1.5"/>
+<text x="1147.6" y="278" font-size="13" text-anchor="middle" font-weight="600" fill="#1e1f22">Interview</text>
+<text x="1147.6" y="297" font-size="12" text-anchor="middle" font-weight="400" fill="#4e5058">93-100</text>
+<text x="20" y="348" font-size="14" text-anchor="start" font-weight="400" fill="#4e5058">One week is 5 study days and 1 practice day: 100 + 20 = 120 days. The numbers are study days.</text>
+</svg>

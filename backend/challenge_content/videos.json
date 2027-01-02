@@ -1,0 +1,35 @@
+{
+ "agentic-ai": [
+  {"title": "Transformers and Large Language Models, autumn 2026", "channel": "Stanford Online",
+   "url": "https://www.youtube.com/playlist?list=PLakGfbKCei80", "size": "9 lectures, 15.7 hours", "made": "2026",
+   "when": "From day 1", "why": "How language models work and how they are trained. Lecture 6 is about AI agents, lecture 7 about evaluation."},
+  {"title": "Complete Agentic AI Course", "channel": "Krish Naik",
+   "url": "https://www.youtube.com/watch?v=rV3HJ4LEZ7k", "size": "1 video, 11.2 hours", "made": "2026",
+   "when": "From day 13", "why": "You build along in code: LangChain, LangGraph, RAG, deep agents, guardrails and evals. Use the chapters to jump to today's topic."},
+  {"title": "AI Agents, CMU 11-768, autumn 2026", "channel": "Graham Neubig",
+   "url": "https://www.youtube.com/playlist?list=PLSN0qpDfUvTM", "size": "22+ lectures", "made": "2026",
+   "when": "From day 49", "why": "A university course only about agents: tools, context, memory, coding agents, safety and monitoring. Hard for a beginner."}
+ ],
+ "dsa": [
+  {"title": "Data Structures and Algorithms in Python with Visualizations", "channel": "freeCodeCamp.org",
+   "url": "https://www.youtube.com/watch?v=ybe6EGe_wjo", "size": "1 video, 2.4 hours", "made": "2026",
+   "when": "From day 1", "why": "Short and easy, with moving pictures and Python code: arrays, linked lists, hash tables, trees, heaps, graphs and recursion."},
+  {"title": "Blind 75 Solutions", "channel": "NeetCode",
+   "url": "https://www.youtube.com/playlist?list=PLot-Xpze53ldVwtstag2TL4HQhAnC8ATf", "size": "75 videos, 16.5 hours", "made": "2020 to 2021",
+   "when": "Every day", "why": "One video for each of 75 well-known interview problems. They are older, but the same problems are still practised. Try each one yourself first."},
+  {"title": "Introduction to Algorithms, MIT 6.006", "channel": "MIT OpenCourseWare",
+   "url": "https://www.youtube.com/playlist?list=PLUl4u3cNGP63EdVPNLG3ToM6LaEUuStEY", "size": "32 videos, 35.3 hours", "made": "2020",
+   "when": "From day 31", "why": "A real university course. It proves why the algorithms are right, and that does not change with the years. Hard for a beginner."}
+ ],
+ "system-design": [
+  {"title": "System Design Course: APIs, Databases, Caching, CDNs and Load Balancing", "channel": "freeCodeCamp.org",
+   "url": "https://www.youtube.com/watch?v=C842vFY5kRo", "size": "1 video, 2 hours", "made": "2026",
+   "when": "From day 1", "why": "The basics in one calm video: from a single server to databases, scaling, load balancing, API design and security."},
+  {"title": "System Design Walkthroughs", "channel": "Hello Interview",
+   "url": "https://www.youtube.com/playlist?list=PL5q3E8eRUieWtYLmRU3z94-vGRcwKr9tM", "size": "17 videos, 16.4 hours", "made": "2023 to 2025",
+   "when": "From day 14", "why": "Former Meta engineers design complete systems, such as Uber, WhatsApp and YouTube. Draw your own design first."},
+  {"title": "System Design for AI Agents: Build a Multi-Agent PR Reviewer", "channel": "freeCodeCamp.org",
+   "url": "https://www.youtube.com/watch?v=iqRcGCah0Kw", "size": "1 video, 3 hours", "made": "2026",
+   "when": "From day 87", "why": "The design of a real AI agent system with LangGraph: queues, approvals, checks and costs. Newer interviews ask about this."}
+ ]
+}

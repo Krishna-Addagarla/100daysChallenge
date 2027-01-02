@@ -8,8 +8,20 @@ from typing import Annotated, Optional
 
 from pydantic import AfterValidator, BaseModel, EmailStr, Field
 
+from app.schemas.text import Line
+
 # "Me@Example.com" and "me@example.com" are the same account
 Email = Annotated[EmailStr, AfterValidator(str.lower)]
+
+
+def _no_zero_character(password: str) -> str:
+    """bcrypt stops at it, so it refuses such a password."""
+    if "\x00" in password:
+        raise ValueError("zero character")
+    return password
+
+
+Password = Annotated[str, AfterValidator(_no_zero_character)]
 
 
 # ─── Request Schemas ───
@@ -17,14 +29,14 @@ Email = Annotated[EmailStr, AfterValidator(str.lower)]
 class UserRegisterRequest(BaseModel):
     """Registration request payload."""
     email: Email
-    password: str = Field(..., min_length=8, max_length=128)
-    name: str = Field(..., min_length=2, max_length=100)
+    password: Password = Field(..., min_length=8, max_length=128)
+    name: Line = Field(..., min_length=2, max_length=100)
 
 
 class UserLoginRequest(BaseModel):
     """Login request payload."""
     email: Email
-    password: str
+    password: Password
 
 
 class RefreshTokenRequest(BaseModel):

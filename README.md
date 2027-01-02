@@ -1,7 +1,7 @@
 # 100 Days Challenge: Agentic AI, DSA, System Design
 
 A day-by-day study plan. Each day tells you what to learn, build, solve and prove.
-Tick every item and the next day unlocks. Progress is saved in a database.
+Tick the "must do" tasks and the next day opens. 100 study days and 20 practice days make 120 steps. Progress is saved in a database.
 
 | Track | What is inside | Average time |
 |---|---|---|
@@ -35,24 +35,35 @@ cd frontend; npm install
 
 ## Rules of the challenge
 
-- Each track has its own day count, so one can be ahead of another.
-- You can read any day. You can tick only the current day and the days before it.
-- A finished day returns for revision after 7 days, and once more 30 days later.
-- Every day is planned to fit in 6 hours, revision included, if you do one day of each track per day.
+- There is one path of 120 steps: five study days, then one practice day, 20 times. A study day has tasks from all three
+  tracks on one page.
+- The next step opens when all "must do" tasks of this step are ticked. The practice day lists everything that is still open.
+- You can read any day. You can tick only the current step and the steps before it.
+- Practice days also hold the revision: the week before, and the week about a month ago.
+- Every day is planned to fit in 6 hours. The "must do" tasks alone take about 3 h 35 min on average.
 - Before day 1 you need basic Python: functions, loops, lists, dictionaries and classes.
-- Un-ticking an item on a finished day reopens that day, so the portal asks first.
+- Un-ticking a "must do" task reopens that day.
 - The Agentic AI track needs an API key from one LLM provider. Set a low spending limit.
 
 ## Where things are
 
 | Path | Purpose |
 |---|---|
+| `docs/PLAN.md` | What we are working on, how we do it, and the progress |
+| `docs/DECISIONS.md` | What we decided, and why |
+| `docs/ROADMAP.md` | The topics of all three tracks with diagrams. Written by `backend/tools/make_roadmap.py` |
+| `docs/images/` | The same diagrams as PNG and SVG pictures |
 | `backend/challenge_content/` | The curriculum, as Markdown you can edit |
+| `backend/challenge_content/WRITING_GUIDE.md` | How to write a day |
 | `backend/ai_mentor_os.db` | Your progress. **Copy this file to back it up** |
 | `backend/app/services/challenge_content.py` | Reads and checks the curriculum |
-| `backend/app/services/challenge_progress.py` | Unlocking, streak and revision rules |
-| `backend/app/api/challenge.py` | API |
-| `frontend/src/app/` | Pages: Today, track plan, day |
+| `backend/challenge_content/professor.md` | The professor's notes, the "must do" marks and the 20 practice days |
+| `backend/app/services/challenge_plan.py` | Builds the path of 120 steps and checks it |
+| `backend/app/services/challenge_progress.py` | Rules for going on, streak and progress |
+| `backend/app/services/own_topics.py` | Your own topics and extra days |
+| `backend/app/api/challenge.py`, `own.py` | API |
+| `backend/app/core/errors.py` | Turns every error into a clear sentence |
+| `frontend/src/app/` | Pages: Today, study day, practice day, extra days, roadmap, track |
 | `_legacy/` | The curriculum from before the workload was reduced, for reference |
 
 ## Edit the curriculum
@@ -64,6 +75,8 @@ Change a file in `backend/challenge_content/`, check it, then restart the backen
 ```powershell
 cd backend; venv\Scripts\python tools\check_content.py
 ```
+
+Follow `backend/challenge_content/WRITING_GUIDE.md`. Day 1 of each track is the model.
 
 Changing an item's description keeps its tick. Changing its **title** makes it a new item.
 A day you already finished stays finished. If you remove the last open item of a day, that day

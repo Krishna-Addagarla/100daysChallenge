@@ -1,8 +1,10 @@
 """
-100-Day Challenge - API routes
+100 Days Challenge - API routes
 """
 
+from dataclasses import asdict
 from datetime import date
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
@@ -11,152 +13,143 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.deps import get_current_user
 from app.db.database import get_db
 from app.models.user import User
+from app.schemas.text import Typed
 from app.services import challenge_progress as progress
-from app.services.challenge_content import Day, Track, day_to_dict
+from app.services.challenge_content import get_tracks
+from app.services.challenge_plan import PRACTICE, Step, get_plan
+from app.services.own_topics import load_own, to_dict
 
-router = APIRouter(prefix="/challenge", tags=["100-Day Challenge"])
+router = APIRouter(prefix="/challenge", tags=["100 Days Challenge"])
+Kind = Literal["day", "practice"]
 
 
 class TickRequest(BaseModel):
+    track: str = Field(max_length=30)
     key: str = Field(max_length=120)
     done: bool
     today: date
 
 
 class NotesRequest(BaseModel):
-    notes: str = Field(max_length=20_000)
+    notes: Typed = Field(max_length=20_000)
 
 
-class ReviewRequest(BaseModel):
-    today: date
+def _sections(step: Step) -> list[dict]:
+    """One block of the to-do list per track, or a single block on a practice day."""
+    if step.kind == PRACTICE:
+        tasks = [asdict(t) for t in step.tasks[PRACTICE]]
+        return [{"track": PRACTICE, "title": "Practice", "minutes": step.minutes, "tasks": tasks}]
+    return [
+        {"track": slug, "title": track.title, "phase": track.phases[day.phase].title, "day_title": day.title}
+        | {k: v for k, v in asdict(day).items() if k not in ("number", "title", "phase")}
+        for slug, track in get_tracks().items()
+        for day in [track.day(step.number)]
+    ]
 
 
-async def _day_response(db: AsyncSession, user: User, track: Track, day: Day) -> dict:
-    rows = (await progress.load_days(db, user.id))[track.slug]
-    ticks = (await progress.load_ticks(db, user.id)).get((track.slug, day.number), {})
-    current = progress.current_day(track, rows)
-    row = rows.get(day.number)
-    data = day_to_dict(day)
-    for task in data["tasks"]:
-        task["done"] = task["key"] in ticks
-    phase = track.phases[day.phase]
-    return data | {
-        "track": track.slug,
-        "track_title": track.title,
-        "total_days": len(track.days),
-        "phase_title": phase.title,
-        "status": progress.day_status(day.number, current, row),
-        "current_day": current,
-        "notes": row.notes if row else "",
-        "completed_on": row.completed_on if row else None,
-        "review_due": row.review_due if row else None,
-        "reviews_done": row.reviews_done if row else 0,
+async def _step_response(db: AsyncSession, user: User, step: Step, today: date) -> dict:
+    weeks, steps = get_plan()
+    week = weeks[step.week - 1]
+    own = await load_own(db, user.id)
+    return {
+        "kind": step.kind,
+        "number": step.number,
+        "index": step.index,
+        "total": len(steps),
+        "week": week.number,
+        "week_title": week.title,
+        "aim": week.aim,
+        "note": step.note,
+        "minutes": step.minutes,
+        "sections": _sections(step),
+        "own": [to_dict(t) for t in own.on(step.kind, step.number)],
+        "notes": (await progress.load_notes(db, user.id, step.kind)).get(step.number, ""),
+        "progress": progress.progress_of(step, await progress.load_ticks(db, user.id), today, own),
     }
 
 
-@router.get("/overview")
-async def overview(
-    today: date = Query(),
-    user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+@router.get("/today")
+async def today_step(
+    today: date = Query(), user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ):
-    """Everything the Today page needs."""
-    return await progress.build_overview(db, user.id, progress.check_today(today))
+    """The step to work on now. After the last one, the last one again."""
+    today = progress.check_today(today)
+    step = progress.current_step(await progress.load_ticks(db, user.id)) or get_plan()[1][-1]
+    return await _step_response(db, user, step, today)
 
 
-@router.get("/{track}")
+@router.get("/tracks/{slug}")
 async def track_plan(
-    track: str,
-    user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    slug: str, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ):
-    """The full 100-day plan of one track, with the status of every day."""
-    found = progress.find_track(track)
-    rows = (await progress.load_days(db, user.id))[track]
+    """The roadmap of one track, with the status of every study day."""
+    track = progress.find_track(slug)
     ticks = await progress.load_ticks(db, user.id)
-    current = progress.current_day(found, rows)
+    current = progress.current_step(ticks)
+    # On a practice day the next study day is the one to show
+    now = current and (current.number if current.kind == "day" else current.number * 5 + 1)
+    days = []
+    for d in track.days:
+        step = progress.get_step("day", d.number)
+        passed = progress.is_passed(step, ticks, slug)
+        state = "done" if passed else "current" if d.number == now else "locked"
+        days.append({
+            "number": d.number, "title": d.title, "minutes": d.minutes, "status": state,
+            "ticked": len(d.tasks) - len(progress.open_tasks(step, ticks, slug)), "total": len(d.tasks),
+        })
     return {
-        "slug": found.slug,
-        "title": found.title,
-        "tagline": found.tagline,
-        "current_day": current,
+        "slug": slug,
+        "title": track.title,
+        "tagline": track.tagline,
+        "videos": track.videos,
         "phases": [
             {
                 "title": phase.title,
                 "outcome": phase.outcome,
                 "start": phase.start,
                 "end": phase.end,
-                "days": [
-                    {
-                        "number": d.number,
-                        "title": d.title,
-                        "minutes": d.minutes,
-                        "status": progress.day_status(d.number, current, rows.get(d.number)),
-                        "ticked": progress.ticked_count(d, ticks.get((track, d.number), {})),
-                        "total": len(d.tasks),
-                    }
-                    for d in found.days
-                    if d.phase == index
-                ],
+                "roadmap": phase.roadmap,
+                "days": days[phase.start - 1 : phase.end],
             }
-            for index, phase in enumerate(found.phases)
+            for phase in track.phases
         ],
     }
 
 
-@router.get("/{track}/days/{number}")
-async def day_detail(
-    track: str,
+@router.get("/steps/{kind}/{number}")
+async def step_detail(
+    kind: Kind,
     number: int,
+    today: date = Query(),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    found = progress.find_track(track)
-    return await _day_response(db, user, found, progress.find_day(found, number))
+    return await _step_response(db, user, progress.get_step(kind, number), progress.check_today(today))
 
 
-@router.put("/{track}/days/{number}/tasks")
+@router.put("/steps/{kind}/{number}/ticks")
 async def tick_task(
-    track: str,
+    kind: Kind,
     number: int,
     body: TickRequest,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Tick or un-tick one item. Finishing the last item unlocks the next day."""
-    found = progress.find_track(track)
-    day = progress.find_day(found, number)
+    """Tick or un-tick one task. Returns only what changed: the progress of this step."""
+    step = progress.get_step(kind, number)
     today = progress.check_today(body.today)
-    await progress.set_tick(db, user.id, found, day, body.key, body.done, today)
-    return await _day_response(db, user, found, day)
+    await progress.set_tick(db, user.id, step, body.track, body.key, body.done, today)
+    return progress.progress_of(step, await progress.load_ticks(db, user.id), today, await load_own(db, user.id))
 
 
-@router.put("/{track}/days/{number}/notes")
+@router.put("/steps/{kind}/{number}/notes")
 async def save_notes(
-    track: str,
+    kind: Kind,
     number: int,
     body: NotesRequest,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    found = progress.find_track(track)
-    progress.find_day(found, number)
-    row = await progress.get_day_row(db, user.id, track, number)
-    row.notes = body.notes
-    await db.commit()
+    progress.get_step(kind, number)
+    await progress.save_note(db, user.id, kind, number, body.notes)
     return {"saved": True}
-
-
-@router.post("/{track}/days/{number}/review")
-async def review_day(
-    track: str,
-    number: int,
-    body: ReviewRequest,
-    user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-):
-    """Mark a due revision as done and schedule the next one."""
-    found = progress.find_track(track)
-    day = progress.find_day(found, number)
-    await progress.finish_review(db, user.id, found, day, progress.check_today(body.today))
-    return await _day_response(db, user, found, day)

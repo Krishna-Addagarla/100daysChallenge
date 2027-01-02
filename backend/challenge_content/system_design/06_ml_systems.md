@@ -2,149 +2,384 @@
 Outcome: You can design recommendation, ranking, LLM serving, retrieval and agent platforms, covering data, training, serving, evaluation and cost.
 
 ## Day 87: ML Design Framework and Feature Stores
-Goal: Structure any ML design question in 45 minutes and explain how to keep training and serving data identical.
-Time: 80
+Goal: Structure any ML design question in 45 minutes, and keep training and serving data identical.
+Time: 80 minutes
 
 ### Learn
-- **The ML interview script** — Order: business goal, ML objective, label, data, features, model, offline evaluation, serving, online test, monitoring. Spend the first 8 minutes turning "improve engagement" into a prediction, such as P(user watches over 30 s). Always state a non-ML baseline first. Common mistake: jumping to a neural network before saying where labels come from.
-- **Labels and leakage** — Labels from user actions are delayed, biased towards what was shown, and imbalanced. Leakage is a feature that contains the future, such as "total purchases" computed today for last month's event. Split by time, never randomly, for behaviour data. If offline accuracy looks too good, suspect leakage before celebrating.
-- **Feature store and point-in-time joins** — An offline store (warehouse files) holds history for training; an online store (Redis, DynamoDB) holds the latest value for serving in a few milliseconds. For training, join each event with the feature value as of that event's time. One shared definition feeds both sides, which prevents training-serving skew: different values for the same feature.
-- **Batch, streaming and request-time features** — Long-term taste can be computed daily; "clicks in the last 5 minutes" needs a stream job; device and query arrive with the request. Fresher features cost more to run and backfill. Justify each by expected gain. Log the exact feature values used at serving time; training on those logs removes most skew.
-- **Shipping and watching models** — Go through a registry, shadow traffic (score but do not act), canary, then an A/B test with a primary metric and guardrails such as latency. Afterwards monitor feature null rates and distribution shift, prediction distribution, and delayed label quality. Retrain on schedule or on drift, with automatic checks and one-click rollback.
+- **The ML interview script** — Machine learning (ML) learns from past examples. First turn a wish into a prediction: "better videos" becomes "chance of watching 30 seconds".
+  Word: label — the answer in each example: watched or not
+  Word: feature — one input of the model, such as "videos watched this week"
+  - Order: business goal, prediction, labels, features, model, offline test, serving, live test, monitoring
+  - Name a simple rule first: "show the most popular". The model must beat it
+  Learn: [Delivery Framework (Hello Interview)](https://www.hellointerview.com/learn/ml-system-design/in-a-hurry/delivery) — "Decide on an ML Objective" and "Benchmark Models"
+  Done: you can name all nine steps.
+- **Labels and leakage** — Leakage: a feature knows the future. The model shines in tests, and fails with real users.
+  Word: AUC — how often a real "yes" gets a higher score than a real "no". 0.5 is guessing, 1 perfect
+  - Labels from clicks come late, and exist only for things you showed
+  - Train on old weeks, test on newer ones. Never split at random
+  - Too good a result? Search for a leak first
+  Learn: [What is data leakage in machine learning? (IBM)](https://www.ibm.com/think/topics/data-leakage-machine-learning) — "Target leakage example" and "Preventing data leakage in machine learning"
+  Done: you can explain the leak in the fraud example.
+- **Feature store and point-in-time joins** — One place calculates each feature, for training and live answers.
+  Word: training-serving skew — a feature has other values in training than in live use
+  - Offline store: the whole history, in files. Online store: the newest values, in Redis
+  - Point-in-time join: each example gets the value known at that moment, not today's
+  Learn: [Feature Store: The Definitive Guide (Hopsworks)](https://www.hopsworks.ai/dictionary/feature-store) — "Point-in-Time Correct Training Data" and "History and Context for Online Models"
+  Done: you can choose the value for last Tuesday.
+- **Batch, streaming and request-time features** — Fresh features help, but cost more. Each one must earn its freshness.
+  - Batch, once a day: favourite topics
+  - Stream job (day 46): clicks in the last 5 minutes
+  - With the request: device, search words
+  - Save the values the live model used, and train on them
+  Learn: [Real-time machine learning (Chip Huyen)](https://huyenchip.com/2022/01/02/real-time-machine-learning-challenges-and-solutions.html) — "Stage 3. Online prediction with online features" and "Bonus: Log and wait (feature reuse)"
+  Done: you can sort five features of a shop.
+- **Shipping and watching models** — A model can fail without any error, so release it slowly, and measure.
+  Word: A/B test — two random groups of users get two versions, and you compare them
+  - Order: shadow (it scores, nobody sees it), canary (day 52), A/B test
+  - Watch for empty features, changed averages, and late labels
+  - Keep old versions in a registry, to go back quickly
+  Learn: [Data Distribution Shifts and Monitoring (Chip Huyen)](https://huyenchip.com/2022/02/07/data-distribution-shifts-and-monitoring.html) — "ML-Specific Metrics"
+  Done: you can name an alarm for features and for predictions.
+
 ### Build
-- **Mini feature store with a leak test** — Using a public events dataset, compute a 7-day count feature per user. Write a point-in-time correct training set in pandas or DuckDB, load latest values into Redis, and serve a scikit-learn model through FastAPI. Then build a leaky version, compare offline scores, and write a test that detects the leak.
+- **Mini feature store with a leak test** — 35 minutes of Python and SQLite: one honest feature, one that leaks.
+  1. Fill `watch(user, ts)`: 2,000 users, 60 days, daily one watch or none. Every tenth day, each user gets a new chance, `random() ** 2`.
+  2. `honest(user, t)` counts watches in the 7 days before midnight `t`. `leaky` adds that whole new day.
+  3. Days 20 to 49: save both, with the label "watches today". AUC: compare 100,000 random pairs of yes and no. Equal: half.
+  4. Live, today hasn't happened yet: on days 50 to 59, both models get the honest count. Measure again.
+  5. Online store: write day 50 into `online(user, count)`. Compare all with `honest`.
+  6. Leak test: save both for day 40, delete all watches from then on, and calculate again.
+  Done: offline, `leaky` wins with 0.83 against 0.73. Live, both get about 0.73. After deleting, only `leaky` changes, for about a third.
+
 ### Prove
 - Q: Offline AUC improved but the A/B test is flat. Why?
-  A: Possible causes: training-serving skew, offline data only covering items the old model showed, a proxy metric unrelated to the business goal, added latency cancelling gains, or a test too small to detect the effect. Check logged features and power first.
+  A: I compare logged live features with the training ones, to find skew. Then I check if the test had enough users. Or the old data shows only what the old model chose.
 - Q: How do you handle a class imbalance of 1 in 1,000?
-  A: Judge with precision-recall rather than accuracy. Downsample negatives or weight the loss, then recalibrate probabilities if you sampled, because outputs are shifted. Choose the threshold from the business cost of a miss versus a false alarm.
+  A: "Always no" is 99.9% right, so accuracy is useless. I measure precision (how many alarms are right) and recall (how many cases I find). I may train on fewer "no" examples, then correct the probabilities (day 89). The cost of mistakes sets the limit.
 - Q: When would you refuse to use ML?
-  A: When a simple rule meets the target, there are no reliable labels, mistakes are unacceptable without explanation, or the pattern changes faster than you can retrain. I would launch the heuristic, log data, and revisit once it creates a baseline and labels.
+  A: When a simple rule is good enough, no reliable labels exist, or each decision needs an exact reason. I start with the rule and save the data. That gives me labels, and a result to beat.
+
 ### Read
-- [Google: Rules of Machine Learning](https://developers.google.com/machine-learning/guides/rules-of-ml) — 43 practical rules, several about skew
-- [Hidden Technical Debt in Machine Learning Systems](https://papers.nips.cc/paper_files/paper/2015/hash/86df7dcfd896fcaf2674f757a2463eba-Abstract.html) — why model code is the small part
-- [Feast documentation](https://docs.feast.dev/) — an open-source feature store's concepts
+- [Rules of Machine Learning (Google)](https://developers.google.com/machine-learning/guides/rules-of-ml) — skew: rules 29 to 37
+- [Hidden Technical Debt in Machine Learning Systems (NeurIPS)](https://papers.nips.cc/paper_files/paper/2015/hash/86df7dcfd896fcaf2674f757a2463eba-Abstract.html) — why the model is the small part
 
 ## Day 88: Design a Recommendation System
-Goal: Design a video home page that picks 20 items from 100 million in under 200 ms.
-Time: 90
+Goal: Design a video home page that picks 20 of 100 million videos in under 200 ms. Do the 35-minute drawing first.
+Time: 90 minutes
 
 ### Learn
-- **Requirements and funnel** — Assume 100M videos, 200M daily users, 5 page loads each: about 12k requests/s average, 35k peak; p99 200 ms. No model can score 100M items per request, so narrow: retrieval 100M to about 1,000, ranking 1,000 to 100, re-ranking to 20. Each stage is slower per item but sees fewer items.
-- **Retrieval with two towers** — One network embeds the user, another the item; the score is their dot product. Item vectors are precomputed into an approximate nearest-neighbour index, so a lookup takes milliseconds. Train with the other items in the batch as negatives, and correct for popular items being sampled more. Merge several sources: two-tower, followed channels, trending, similar to last watched.
-- **Ranking for several goals** — A heavier model predicts P(click), expected watch time, P(like) and P(not interested) from user, item and cross features. Combine them with tuned weights; optimising clicks alone rewards clickbait. Shared layers with one head per goal save compute. Position bias: top slots get clicks anyway, so train with position as input and fix it to a constant when serving.
-- **Data model and flow** — Tables: `impressions(request_id, user_id, video_id, position, features, ts)`, `events(user_id, video_id, type, watch_ms, ts)`; a vector index of videos; online features keyed by `user_id` and `video_id`. Flow: page call, fetch user features, parallel retrieval, filter seen and blocked, batch rank, re-rank for diversity, log impressions, and stream events into features and training data.
-- **Cold start and feedback loops** — New videos have no history: use content features (title, image, audio embeddings) and reserve a small exploration share so they gain impressions. New users get popular-by-region items plus onboarding choices. Because the model trains on what it showed, it narrows over time; exploration traffic and diversity rules counter this. Say what you would measure long term, such as retention.
+- **Requirements and funnel** — No good model can score 100 million videos per visit. Each step is slower, but sees fewer.
+  Word: retrieval — the fast first step, which finds possible videos
+  - Assume 200 million users a day, 5 visits each: 12,000 per second, 35,000 at peak
+  - Retrieval: 100 million to 1,000. Ranking: to 100. Re-ranking: to 20
+  Learn: [Video Recommendations (Hello Interview)](https://www.hellointerview.com/learn/ml-system-design/problem-breakdowns/video-recommendations) — "High Level Design"
+  Done: you can draw the funnel with numbers.
+- **Retrieval with two towers** — One network makes a vector for the user, another for each video. A high dot product means "fits".
+  Word: negative — an example of a video that the user did not watch
+  - Video vectors wait in HNSW (Agentic AI, day 14): 51 GB at 128 numbers
+  - Negatives are other users' videos. Correct for popular ones, which appear too often
+  - More sources: followed channels, trending, similar to the last video
+  Learn: [Video Recommendations (Hello Interview)](https://www.hellointerview.com/learn/ml-system-design/problem-breakdowns/video-recommendations) — "Candidate Generation Models". Skip the formula
+  Done: you can say why video vectors are ready before the visit.
+- **Ranking for several goals** — A model that only wants clicks loves clickbait. So predict several things, and weigh them.
+  Word: position bias — people click the top place more, whatever is there
+  - Predict click, minutes, like, "not interested", and add them with weights
+  - Features may combine user and video: "how often this user watches this topic"
+  - Train with the position as a feature. Live, all get the same one
+  Learn: [Scoring (Google)](https://developers.google.com/machine-learning/recommendation/dnn/scoring) — "Choosing an objective function for scoring" and "Positional bias in scoring"
+  Done: you can say what goes wrong with clicks alone.
+- **Data model and flow** — What you show today trains tomorrow's model. So save every video shown.
+  - `impression(request_id, user_id, video_id, position, features, ts)`, `event(user_id, video_id, type, watch_ms, ts)`
+  - Visit: load user features, ask all sources, drop seen and blocked videos, rank, mix topics
+  - Events return as features in seconds, and as training data daily
+  Learn: [System Design for Recommendations and Search (Eugene Yan)](https://eugeneyan.com/writing/system-design-for-discovery/) — from the start to "Examples from Alibaba, Facebook, JD, Doordash, etc."
+  Done: you can sort your boxes: offline or online.
+- **Cold start and feedback loops** — A new video has no views, so nobody sees it, so it gets no views.
+  - New video: use title, picture, sound, and show it to a few people
+  - New user: what the region likes, and a question about interests
+  - The model learns only from its own choices, and gets narrower. Random videos help
+  Learn: [Video Recommendations (Hello Interview)](https://www.hellointerview.com/learn/ml-system-design/problem-breakdowns/video-recommendations) — "Feedback Loops" and "Cold Starting Users/Videos"
+  Done: you can say why you count who returns next month.
+
 ### Build
-- **Draw it from memory in 35 minutes** — Must appear: numbers, funnel with counts and latency budget per stage, retrieval sources, vector index, online feature store, ranking heads, re-ranking rules, impression log, streaming and daily training paths, model registry, A/B layer, cold-start path, and the fallback to a cached popular list when ranking fails.
-- **Tiny two-stage recommender** — On MovieLens, train matrix factorisation or a small two-tower model, index items with FAISS, retrieve 200, and rank with gradient boosting. Report recall@200 for retrieval and NDCG@10 for the full list against a most-popular baseline. Split by time, not at random.
+- **Draw it from memory in 35 minutes** — Do this first, with all pages closed. Use paper and a timer.
+  1. 10 minutes: questions, numbers, prediction, labels. Next 10: one visit through the funnel. Next 12: ranking, then new videos. Last 3: failures.
+  2. Study the topics, 5 minutes each. Then give one point for each:
+  3. Funnel, time per step, sources, vector index, online features, several goals, impression log, daily training, A/B test, popular list if ranking fails.
+  Done: a score out of 10, with the gaps drawn.
+- **Tiny two-stage recommender** — 25 minutes of Python: invented data, learned vectors, then a better order.
+  1. 2,000 videos: topic `i % 20`, weight `1/(i//20+5)`. 1,000 users watch 45 different ones by weight, 80% from two favourite topics.
+  2. Keep each user's last 5 for testing. Users and videos start with 16 small random numbers.
+  3. Ten rounds: for each watch, add 3 random negatives. Error: `y - 1/(1+exp(-dot))`. Move both vectors by 0.05 × error × the other.
+  4. Retrieval: the 200 unseen videos with the highest dot product. Compare with the 200 most viewed.
+  5. Ranking: sort the 200 by "user's videos of this topic × views". Then rank all 2,000 that way.
+  Done: the 200 by vector contain about 60% of the test videos, the popular ones 29%. Top 10: 13% by vector, 17% after ranking. Ranking all adds nothing.
+
 ### Prove
 - Q: Why not use the ranking model for everything?
-  A: Its cross features depend on both user and item, so nothing can be precomputed: 100M scores per request is impossible. Two towers separate user and item, so item vectors are indexed ahead of time, giving up accuracy for speed; ranking recovers accuracy on a short list.
+  A: Its features combine user and video, so nothing can be prepared. Two towers keep both apart, so video vectors wait in an index. Ranking then sorts the short list better.
 - Q: Users complain the feed ignores what they just watched. Fix?
-  A: Stream events into short-term features, for example the last 50 watches, so the next request sees them within seconds. Compute the user embedding at request time from that recent history instead of nightly. Item vectors can still update less often.
+  A: A stream puts each watch into the online features, so the next visit sees it. I calculate the user vector during the visit, not every night.
 - Q: How do you remove a banned video quickly?
-  A: Do not wait for an index rebuild. Publish a block event to an in-memory or Redis deny set checked at the final filter, so it disappears in seconds. Then delete it from the index and caches asynchronously.
+  A: I put its ID into a block list in Redis. The last filter checks it, so the video disappears in seconds. Later, a job deletes it from index and caches.
+
 ### Read
-- [Deep Neural Networks for YouTube Recommendations](https://research.google/pubs/deep-neural-networks-for-youtube-recommendations/) — the classic two-stage paper
-- [Google: Recommendation Systems course](https://developers.google.com/machine-learning/recommendation) — free, clear on retrieval and ranking
-- [Eugene Yan: System Design for Recommendations and Search](https://eugeneyan.com/writing/system-design-for-discovery/) — how many companies structure it
+- [Deep Neural Networks for YouTube Recommendations (Google)](https://research.google/pubs/deep-neural-networks-for-youtube-recommendations/) — the classic paper on two steps
 
 ## Day 89: Design Ad Click Prediction and Ranking
-Goal: Design an ad ranking service whose probabilities are accurate enough to charge money by.
-Time: 85
+Goal: Design an ad ranking service whose probabilities are exact enough to charge money by. Do the 35-minute drawing first.
+Time: 85 minutes
 
 ### Learn
-- **Requirements and why calibration rules** — Assume 200k ad requests/s, 500 candidates each after targeting, 100 ms total. Rank by expected value: bid × P(click), often plus quality. If the model says 2% for an ad that really gets 1%, that ad wins slots it should lose and earns half of what was expected. Budgets and per-view bids built on the number are wrong too. So calibration (predicted average equals actual average) matters as much as ordering, unlike in most ranking.
-- **Data model and candidate flow** — Keys: `campaign(id, advertiser_id, targeting, bid, daily_budget)`, `impression(imp_id, ad_id, user_id, price, features, ts)`, `click(imp_id, ts)`. Flow: targeting index returns matching ads, budget and frequency-cap filter, light model cuts to about 500, heavy model scores, auction picks, impression logged. Join click to impression by `imp_id` in a stream job.
-- **Features and model** — Inputs are mostly huge categories (user, ad, advertiser, site), turned into embeddings; hashing limits table size at the cost of collisions. Start with logistic regression on crossed features, then a wide-and-deep or DLRM-style network. Embedding tables dominate memory, so they are sharded across machines, while the dense network part is small.
-- **Deep dive: delayed labels and freshness** — A click can arrive minutes later and a purchase days later. Treating "not yet" as "no" biases predictions down. Resolution: wait a fixed window for clicks; for purchases, train soon on early labels and model the delay or correct when the positive arrives. New ads change hourly, so train incrementally and publish models often, with calibration checks before release.
-- **Deep dive: budgets and pacing** — A central budget counter at 200k/s is a hot key, and exact checks add latency. Give each server a small budget lease and sync spend every few seconds, accepting slight overspend that the platform absorbs. Pacing spreads spend over the day by skipping some auctions with a probability, adjusted by a feedback loop comparing actual with planned spend.
+- **Requirements and why calibration rules** — An ad wins by bid × chance of a click: 2 euros × 1% is worth 2 cents.
+  Word: calibrated — the average prediction equals the real rate
+  - Assume 200,000 requests per second, 500 ads each, 100 ms in total
+  - If the model says 2% instead of 1%, a weak ad wins
+  - For videos, the order is enough. Here, the number counts too
+  Learn: [Design Ad Click Prediction (ML Interview Roadmap)](https://ml-interview-roadmap.vercel.app/case-studies/ad-click-prediction) — "Frame the auction, not just the model" and "Calibration is the architect's word"
+  Done: you can calculate the scores per second.
+- **Data model and candidate flow** — Yesterday's funnel, with an auction at the end that picks the winner.
+  - `campaign(id, targeting, bid, daily_budget)`, `impression(imp_id, ad_id, user_id, price, features, ts)`, `click(imp_id, ts)`
+  - Find matching ads. Drop those without budget, or shown too often
+  - A light model keeps 500, a heavy one scores them
+  - A stream job joins clicks to impressions by `imp_id` (day 73)
+  Learn: [Design Ad Click Prediction (ML Interview Roadmap)](https://ml-interview-roadmap.vercel.app/case-studies/ad-click-prediction) — "Architecture"
+  Done: you can divide the 100 ms.
+- **Features and model** — Most inputs are IDs: user, ad, shop, website. Each ID gets its own learned vector.
+  Word: logistic regression — add one learned number per feature, and turn the sum into a chance
+  - Start with that. Later, use a network over the vectors
+  - 1 billion IDs, 64 numbers each: 256 GB, split over machines
+  - Hashing IDs into fewer rows saves memory, but mixes some up
+  Learn: [Categorical data (Google)](https://developers.google.com/machine-learning/crash-course/categorical-data/one-hot-encoding) — "One-hot encoding" to "Encoding high-dimensional categorical features"
+  Done: you can calculate the 256 GB.
+- **Deep dive: delayed labels and freshness** — A click comes after seconds, a purchase after days. "Not yet" is not "no".
+  - Counted as "no", it makes predictions too low
+  - Clicks: wait a fixed time, such as 30 minutes
+  - Purchases: train early, and correct the example later
+  - New ads start every hour, so update often, and check calibration each time
+  Learn: [Design Ad Click Prediction (ML Interview Roadmap)](https://ml-interview-roadmap.vercel.app/case-studies/ad-click-prediction) — "Delayed and biased labels"
+  Done: you can say what waiting longer costs.
+- **Deep dive: budgets and pacing** — One counter for a big campaign is a hot key (day 8). And the money should last all day.
+  Word: pacing — spreading the budget over the day
+  - Each server borrows a little, such as 1 euro, and returns the rest
+  - Too fast? Skip some auctions at random
+  - A click that comes after the last euro is the platform's loss
+  Learn: [Budget pacing (PPC Land)](https://ppc.land/budget-pacing/) — "How a budget becomes a bid" and "Where it falls short"
+  Done: you can compare skipping with lowering the bid.
+
 ### Build
-- **Draw it from memory in 35 minutes** — Must appear: value formula, targeting index, light and heavy ranking stages, feature store, auction, budget leases and pacing, frequency caps, impression-click join with waiting window, incremental training, calibration monitor, shadow and A/B path, and fallback behaviour when the scorer times out. Mark the latency budget on each hop.
-- **Calibrate a click model** — Train logistic regression and gradient boosting on a sample of a public click dataset. Downsample negatives to 10%, see how predicted rates rise, then correct them. Plot a reliability curve and report log loss before and after. Explain in writing why AUC did not change while log loss did.
+- **Draw it from memory in 35 minutes** — Do this first, with all pages closed. Use paper and a timer.
+  1. 10 minutes: questions, numbers, formula, tables. Next 10: one request. Next 12: late labels, then budgets. Last 3: failures.
+  2. Study the topics, 5 minutes each. Then give one point for each:
+  3. Value formula, targeting, two models, features, auction, budgets, click join, frequent training, calibration alarm, slow model.
+  Done: a score out of 10, with the gaps drawn.
+- **Calibrate a click model** — 25 minutes of Python. Fewer "no" examples train faster, but break the probabilities.
+  1. Invent 300,000 views, and 100,000 for testing. Each of 50 ads and 20 groups has a `gauss(0, 1)` number. Click chance: `1/(1+exp(5-ad-group))`.
+  2. Learn a number per ad, per group, and a base. Three passes add step × (click − prediction) to all three. Steps: 0.05, 0.025, 0.017.
+  3. Print average prediction, real rate, AUC (day 87) and log loss: the average `-log(chance given to what happened)`.
+  4. Train again with all clicks, but only 10% of the rest.
+  5. Correct each prediction with `p / (p + (1 - p) / 0.1)`, and print again.
+  6. Sort, cut into ten groups, and compare each with its real rate.
+  Done: after step 4, predictions are 6 to 9 times too high, log loss at least doubles, and AUC stays. Step 5 repairs both.
+
 ### Prove
 - Q: Why log loss rather than only AUC here?
-  A: AUC measures ordering only, so multiplying every prediction by two leaves it unchanged while every expected value, and any per-view bid built on it, doubles. Log loss punishes wrong probabilities. I track normalised log loss plus the predicted-to-actual click ratio, overall and by segment.
+  A: AUC sees only the order. If I double every prediction, it stays equal, but every ad's value doubles. Log loss punishes wrong probabilities.
 - Q: You kept 10% of negatives for training. How do you correct a prediction p?
-  A: Use q = p / (p + (1 − p) / w) with w = 0.1, the negative sampling rate. This undoes the higher base rate. Check on unsampled recent data that average prediction equals the actual click rate.
+  A: With q = p / (p + (1 − p) / 0.1). So 50% becomes 9%. Then I check it on complete data.
 - Q: The scoring service is slow. What happens to the ad request?
-  A: Enforce a strict timeout. Fall back to the light model's score or a cached historical rate per ad, score fewer candidates, and if necessary show no ad. Never block the page: the content matters more than one impression.
+  A: After a strict timeout, I use the light model's score, or the ad's usual click rate. Without these, I show none. The page never waits.
+
 ### Read
-- [Ad Click Prediction: a View from the Trenches](https://research.google/pubs/ad-click-prediction-a-view-from-the-trenches/) — Google on sparsity and calibration
-- [DLRM: Deep Learning Recommendation Model (paper)](https://arxiv.org/abs/1906.00091) — embeddings plus dense layers
-- [Google ML Crash Course: Logistic regression](https://developers.google.com/machine-learning/crash-course/logistic-regression) — log loss and probabilities refresher
+- [Ad Click Prediction: a View from the Trenches (Google)](https://research.google/pubs/ad-click-prediction-a-view-from-the-trenches/) — memory tricks and calibration
 
 ## Day 90: Design a ChatGPT-Style LLM Serving Platform
-Goal: Design streaming chat over large models and reason about GPU capacity, latency and cost.
-Time: 90
+Goal: Design streaming chat over large models, and reason about GPUs, waiting time and cost. Do the 35-minute drawing first.
+Time: 90 minutes
 
 ### Learn
-- **Requirements and token maths** — Assume 10M daily users × 10 messages = 100M/day, about 1,200/s average and 3,500/s peak. With 500 output tokens each, peak is 1.75M tokens/s. Targets: first token under 1 s, then 30+ tokens/s per user. Divide peak by measured tokens/s per GPU node to size the fleet; state that figure as a benchmark you must run.
-- **Prefill, decode and the KV cache** — Prefill reads the whole prompt in parallel and is compute-heavy; it sets time to first token. Decode produces one token at a time and is limited by memory bandwidth. Attention keys and values for each past token stay in GPU memory (the KV cache), so memory, not arithmetic, usually caps concurrent users. Long contexts are expensive for this reason.
-- **Batching and scheduling** — Continuous batching adds and removes requests at every token step instead of waiting for a batch to finish. Paged KV memory reduces waste. A long prefill can stall everyone's decoding: split it into chunks or run prefill and decode on separate GPU pools. Trade-off: larger batches raise throughput but slow each user's stream.
-- **API, data and flow** — `POST /conversations/{id}/messages` streams server-sent events. Tables: `conversation(id, user_id, title)`, `message(id, conversation_id, parent_id, role, content, token_count, status)`; partition by conversation. Flow: gateway auth and token quota, safety check, build context, model router, GPU queue, stream back, save final message. Route turns of one chat to the same replica to reuse cached prefixes.
-- **Deep dive: overload and disconnects** — GPUs cannot scale in seconds, so admit by estimated tokens, not requests. Keep per-tier queues with a maximum wait, then shed or route to a smaller model. If a client disconnects, cancel generation or you burn GPUs for nobody. To support resuming, write chunks to a short-lived stream keyed by message ID and replay from the last offset.
+- **Requirements and token maths** — The answer appears word by word. Count tokens, not requests, because tokens cost GPU time.
+  - Assume 10 million users a day, 10 messages each: 1,200 per second, 3,500 at peak
+  - At 500 tokens per answer: 1.75 million tokens per second
+  - At 5,000 per GPU server (measure it!), you need 350
+  - Goal: first token within 1 second, then 30 per second
+  Learn: [Design an LLM-Powered Chatbot (spawn08)](https://spawn08.github.io/system-design-interview/genai_ml_system_design/llm_chatbot) — "Non-Functional Requirements" and "Traffic"
+  Done: you can calculate the 350.
+- **Prefill, decode and the KV cache** — Reading the prompt and writing the answer are different jobs (Agentic AI, days 4 and 82).
+  - Prefill reads the whole prompt at once, and decides when the first token comes
+  - Decode writes token by token, and waits mostly for memory
+  - Small model: 4,000 tokens fill 0.5 GB. So 40 GB hold about 75 chats
+  Learn: [Inference Optimization (NVIDIA)](https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/) — "Prefill phase or processing the input" to "Decode phase or generating the output", then "Key-value caching"
+  Done: you can say why long chats cost more.
+- **Batching and scheduling** — A bus that waits until all have arrived is slow. Continuous batching lets people on and off at every stop.
+  - After each token, finished chats leave and waiting ones enter
+  - Larger batches: more tokens in total, but each chat gets slower
+  - A long prompt stops all others. Read it in pieces
+  Learn: [Continuous batching (Anyscale)](https://www.anyscale.com/blog/continuous-batching-llm-inference) — "Naive batching / static batching" and "Continuous batching"
+  Done: you can draw four chats in both ways.
+- **API, data and flow** — One endpoint streams the answer, and two tables keep the chats.
+  - `POST /conversations/{id}/messages` answers with server-sent events (day 3)
+  - `conversation(id, user_id, title)`, `message(id, conversation_id, role, content, token_count, status)`, partitioned by conversation
+  - Check limits and safety, add old messages, choose a model, queue, stream, save
+  - Send a chat to the same GPU again, where its prefix is cached
+  Learn: [Design an LLM-Powered Chatbot (spawn08)](https://spawn08.github.io/system-design-interview/genai_ml_system_design/llm_chatbot) — "Component Responsibilities" and "4.7 Conversation Storage Schema"
+  Done: you can follow one message through all boxes.
+- **Deep dive: overload and disconnects** — New GPUs need minutes to load a model. Until then, somebody must wait or go.
+  - Accept by expected tokens. Each plan (free, paid) has a queue with a longest wait
+  - After that: a smaller model, or 429
+  - Browser closed? Stop soon, or the GPU works for nobody
+  - Save the pieces for browsers that come back (Agentic AI, day 77)
+  Learn: [Design an LLM-Powered Chatbot (spawn08)](https://spawn08.github.io/system-design-interview/genai_ml_system_design/llm_chatbot) — "4.5 GPU Auto-Scaling" and "Failure Handling"
+  Done: you can say what a free user sees at peak.
+
 ### Build
-- **Draw it from memory in 35 minutes** — Must appear: token arithmetic, gateway with token-based limits, conversation store, context builder, safety before and after, model router, per-tier queues, continuous batching, KV and prefix cache, streaming path, cancellation, usage metering, GPU autoscaling signal, multi-region note, and the degraded mode. Mark where time to first token is spent.
-- **Measure batching yourself** — Run a small open model with vLLM (a free cloud notebook GPU is enough) or a CPU server such as llama.cpp. Send 1, 4, 16 and 32 concurrent requests. Plot total tokens/s, time to first token and time per output token. Mark where latency becomes unacceptable; that is your real capacity.
+- **Draw it from memory in 35 minutes** — Do this first, with all pages closed. Use paper and a timer.
+  1. 10 minutes: questions, token numbers, endpoint, tables. Next 10: one message. Next 12: batching, then overload. Last 3: failures.
+  2. Study the topics, 5 minutes each. Then give one point for each:
+  3. Token numbers, limits by token, context, safety, model choice, queues, batching, prefix cache, cancelling, bill.
+  Done: a score out of 10, with the gaps drawn.
+- **Measure batching yourself** — 25 minutes of Python. You measured a real server in Agentic AI, day 82. Now write the scheduler.
+  1. Make 1,000 requests with random gaps, `expovariate(rate)`. Each answer has 50 to 500 tokens.
+  2. Invented GPU: 32 places. Each step gives every chat a token, and costs 20 ms, plus 0.25 per unfinished chat, plus 100 per new one.
+  3. Add up the time, without sleeping. Static: fill the places, then wait until all finish. Continuous: fill them before every step.
+  4. Rates 1 to 4 per second: print tokens per second, and the p95 wait for the first token.
+  5. Rate 3, continuous: 30% leave after 50 tokens. Compare writing on with stopping.
+  Done: at rate 2, static waits about 19 seconds, continuous 0.3. At rate 4, both are overloaded, at about 560 and 785 tokens per second. Stopping cuts the wait to a quarter or less.
+
 ### Prove
 - Q: What metric would you autoscale GPUs on?
-  A: Not GPU utilisation, which reads high even at low load. Use queue wait time, KV cache usage and pending prompt tokens. Since loading weights takes minutes, keep warm spares and scale on a forecast for daily peaks.
+  A: Waiting time in the queue, and how full the KV cache is. GPU utilisation looks high even with little work. Loading takes minutes, so I keep spares, and start more before the daily peak.
 - Q: How do you charge and limit fairly?
-  A: Requests differ by thousands of times in cost, so meter input, cached and output tokens. Reserve prompt tokens plus maximum output at admission, then refund the unused part. Write usage events with a unique request ID, so billing can remove duplicates.
+  A: I count input, cached and output tokens, because requests differ enormously. I reserve the maximum, and give back the rest. Each usage event has a unique ID, so nobody pays twice.
 - Q: The conversation exceeds the context window. Options?
-  A: Drop the oldest turns, summarise them, or retrieve relevant past turns. I keep the system prompt and recent turns intact and summarise the rest in batches. Changing early text on every turn breaks prefix caching, so compact rarely, not each message.
+  A: Drop old messages, summarise them, or search in them. I keep the system prompt and the newest messages, and summarise the rest, but rarely, because each change makes the cached prefix useless.
+
 ### Read
-- [Efficient Memory Management for LLM Serving with PagedAttention](https://arxiv.org/abs/2309.06180) — the vLLM paper
-- [vLLM documentation](https://docs.vllm.ai/en/latest/) — batching, prefix caching, metrics
-- [Anyscale: How continuous batching enables 23x throughput](https://www.anyscale.com/blog/continuous-batching-llm-inference) — clear pictures of the idea
+- [Efficient Memory Management with PagedAttention (arXiv)](https://arxiv.org/abs/2309.06180) — the paper behind vLLM
 
 ## Day 91: Design a Vector Search and RAG Platform
-Goal: Design a multi-tenant "ask your company documents" service that cites sources and respects permissions.
-Time: 90
+Goal: Design "ask your company documents" for many companies, with sources and permissions. Do the 35-minute drawing first.
+Time: 90 minutes
 
 ### Learn
-- **Requirements and storage maths** — Assume 5,000 tenants, 200M documents, 10 chunks each = 2B vectors. At 768 dimensions × 4 bytes that is about 6 TB before index overhead, too much for plain RAM. Quantising to 1 byte per dimension cuts it to about 1.5 TB; keep full vectors on disk for re-scoring. Targets: search p95 200 ms, updates searchable within 5 minutes.
-- **Ingestion pipeline and tables** — `document(id, tenant_id, source_uri, version, content_hash, acl)`, `chunk(id, doc_id, version, text, position, embedding_model)`. Steps on queues: fetch, parse, chunk, embed in batches, upsert, then flip the active version so readers never see half a document. Use the content hash to skip unchanged files. Send unparseable files to a dead-letter queue with a visible status.
-- **Query flow** — Authenticate, load the user's groups, rewrite the query using chat history, run keyword (BM25) and vector search in parallel with tenant and access filters, merge with reciprocal rank fusion, rerank the top 50 with a cross-encoder, send the best 5-8 chunks to the LLM, and return an answer with chunk IDs as citations. If scores are weak, say "not found".
-- **Deep dive: permissions and filters** — Filtering after search can leave zero results and leak counts; filter inside the index. HNSW graphs lose recall with very selective filters because permitted nodes become disconnected, so fall back to brute force when few chunks match. Partition by tenant so a missed filter cannot cross customers. Re-check access against the source of truth before showing text.
-- **Deep dive: changing the embedding model** — Vectors from different models cannot be compared, so there is no in-place upgrade. Build a second index beside the first, dual-write new documents, backfill, compare recall on a labelled question set, shift traffic by tenant, then delete the old one. Budget for the double storage and the embedding bill, and store the model name on every chunk.
+- **Requirements and storage maths** — Employees ask, and get answers from their company's files, with sources.
+  - Assume 5,000 companies, 200 million documents, 10 chunks each: 2 billion vectors
+  - 768 numbers, 4 bytes each: 6 TB. With 1 byte: 1.5 TB in memory
+  - Exact vectors stay on disk, to sort the best again
+  - Search within 200 ms (p95). Changes appear within 5 minutes
+  Learn: [Design an Enterprise RAG System (spawn08)](https://spawn08.github.io/system-design-interview/genai_ml_system_design/enterprise_rag) — "Non-Functional Requirements" and "Storage", for fewer documents
+  Done: you can calculate both sizes.
+- **Ingestion pipeline and tables** — Files change all day. Nobody may ever see half of a new version.
+  Word: ACL — access control list: the groups that may read a document
+  - `document(id, tenant_id, uri, version, content_hash, acl)`, `chunk(id, doc_id, version, text, embedding_model)`
+  - Queues between the steps: fetch, parse, cut, embed, save. Then switch the version
+  - Same hash? Skip it. Unreadable? To the DLQ (day 43), and tell the owner
+  Learn: [Design an Enterprise RAG System (spawn08)](https://spawn08.github.io/system-design-interview/genai_ml_system_design/enterprise_rag) — "4.1 Ingestion Pipeline" and "4.6 Incremental Index Updates"
+  Done: you can say what a crash leaves.
+- **Query flow** — You know the steps from Agentic AI, days 16 to 20. Now make them one service.
+  - Login, load the user's groups, and turn "and last year?" into a complete question
+  - Keyword and vector search, both filtered. Merge, then rerank the best 50
+  - Give the LLM 5 to 8 chunks, and show their IDs as sources
+  - Weak results? Answer "not found", before the LLM invents something
+  Learn: [Design an Enterprise RAG System (spawn08)](https://spawn08.github.io/system-design-interview/genai_ml_system_design/enterprise_rag) — "Latency Budget" and "4.4 Prompt Assembly and Citation"
+  Done: you can name the slowest step.
+- **Deep dive: permissions and filters** — If you filter after the search, all ten results may be forbidden, and nothing is left.
+  - Filter inside the index. If few chunks are allowed, compare all of them exactly
+  - Split by company, 400,000 chunks on average. Then nothing leaks to another company
+  - Permissions change, so check again before showing text
+  Learn: [Filtering in Vector Search (Qdrant)](https://qdrant.tech/articles/vector-search-filtering/) — "Filter During the Search, Not Before or After" and "Let the Query Planner Choose"
+  Done: you can say when exact search wins.
+- **Deep dive: changing the embedding model** — Vectors of two models can't be compared. So a new model means 2 billion new vectors.
+  - Build a second index. New documents go into both, a job adds old ones
+  - Compare both with labelled questions, then move company by company
+  - 500 tokens per chunk, 2 cents per million: 20,000 dollars
+  Learn: [Migrate to a New Embedding Model (Qdrant)](https://qdrant.tech/documentation/tutorials-operations/embedding-model-migration/) — "Option 1: Blue-Green Migration" and "Check Retrieval Quality Before Switching"
+  Done: you can calculate the 20,000.
+
 ### Build
-- **Draw it from memory in 35 minutes** — Must appear: storage arithmetic, ingestion queues with dead-letter path, version flip, access-control propagation, tenant partitioning (small tenants shared, large ones dedicated), hybrid retrieval, fusion, reranker, prompt with citations, semantic cache with tenant in the key, evaluation loop, deletion path, and the re-embedding plan. Add a latency budget per step.
-- **Filter recall experiment** — Put 100k random or real embeddings in pgvector or FAISS. Compute exact neighbours, then measure recall@10 and latency for HNSW with no filter, a 50% filter, and a 0.1% filter, applied before and after search. Write down at which selectivity you would switch to exact search.
+- **Draw it from memory in 35 minutes** — Do this first, with all pages closed. Use paper and a timer.
+  1. 10 minutes: questions, sizes, tables. Next 10: one document, then one question. Next 12: permissions, then a new model. Last 3: failures.
+  2. Study the topics, 5 minutes each. Then give one point for each:
+  3. Sizes, queues, version switch, permissions, split by company, hybrid search, reranking, sources, deleting, second index.
+  Done: a score out of 10, with the gaps drawn.
+- **Filter recall experiment** — 25 minutes of Python. Build HNSW's bottom layer, and filter in three ways.
+  1. Make 5,000 vectors of 16 numbers, and 50 questions: a random one of 40 `gauss(0, 1)` centres, plus `gauss(0, 0.7)`, then length 1.
+  2. `search(q, keep, start)`: open the best waiting vector, and rate its neighbours. Stop when it is worse than all your `keep` best.
+  3. Insert one by one: `search` with `keep=30` from a random earlier one, and link the best 12 both ways.
+  4. Allow 50%, 10%, 1% at random. Measure recall@10 and comparisons, with `keep=40`.
+  5. Three ways: filter the results; walk everywhere, but keep only allowed ones; compare all allowed ones.
+  Done: at 10%, filtering afterwards finds about 40%. The second way finds all with 1,600 comparisons, the third with 500. At 50%, the graph wins.
+
 ### Prove
 - Q: A document is deleted for legal reasons. What must happen?
-  A: Mark it blocked immediately so queries exclude it, then delete chunks, vectors, cached answers, raw files and derived logs, tracked by a job that records completion. Vector indexes often only mark deletions, so schedule compaction. Backups expire on a documented schedule.
+  A: I block it at once. Then a job deletes chunks, vectors, saved answers, files and logs. Many indexes only mark deletes, so I compact them. Backups end after a fixed time.
 - Q: Answers are wrong. How do you tell if retrieval or generation is at fault?
-  A: Use a labelled set of questions with their correct chunks. If the correct chunk is not in the retrieved set, retrieval failed: check chunking, hybrid search, filters. If it was present but the answer is wrong, it is generation: check the prompt, ordering and model.
+  A: I take questions whose right chunk I know. Chunk not found? I repair cutting, search or filters. Found, but the answer is wrong? I look at prompt, order and model.
 - Q: Do you need a dedicated vector database?
-  A: Not at first. Postgres with pgvector handles millions of vectors and gives transactions, joins and access filters in one place. Move when memory, index build time, or query load hurts other workloads, or when billions of vectors require sharding and disk-based indexes.
+  A: Not at first. Postgres with pgvector handles millions of vectors, with transactions and permissions. I move when the index outgrows the memory, or slows other work.
+
 ### Read
-- [HNSW: Efficient and robust approximate nearest neighbor search](https://arxiv.org/abs/1603.09320) — the graph index paper
-- [Anthropic: Contextual Retrieval](https://www.anthropic.com/news/contextual-retrieval) — hybrid search and reranking results
-- [pgvector README](https://github.com/pgvector/pgvector) — filtering, HNSW and IVFFlat trade-offs
+- [pgvector (GitHub)](https://github.com/pgvector/pgvector) — "Filtering" and "Multitenancy"
 
 ## Day 92: Design a Multi-Tenant Agent Platform
-Goal: Design a service where customers run long-lived tool-using agents safely, reliably and within budget.
-Time: 70
+Goal: Design a service where customers run agents for hours: safely, reliably and within budget. Do the 35-minute drawing first.
+Time: 70 minutes
 
 ### Learn
-- **Requirements** — Assume 2,000 tenants and 500k runs/day, lasting from 10 seconds to 2 hours, averaging 20 model calls each: 10M calls/day, about 115/s average. Needs: survive worker crashes, pause days for human approval, stream progress, isolate code execution, and cap spending. Non-goal: training models. Long duration rules out holding one HTTP request open.
-- **Data model** — `agent(id, tenant_id, version, prompt, tools)`, `run(id, agent_version, status, budget, spent, lease_owner, lease_expires)`, `step(run_id, seq, type, input_ref, output_ref, status)`, `approval(run_id, step_seq, state, decided_by)`. Steps are append-only, forming both the audit log and the recovery point. Large outputs go to object storage, with only references in the row.
-- **High-level flow** — API creates a run and enqueues it. A worker takes a lease, loads steps, calls the model through a gateway, executes tools through a broker, saves each result, and repeats. Progress events go to a stream that clients read by offset, so reconnecting loses nothing. Waiting for approval releases the worker; the approval event enqueues the run again.
-- **Deep dive: crashes without double actions** — A worker may die after sending an email but before saving. Replaying would send two. Resolution: save the intent first, pass an idempotency key of `run_id:seq` to the tool, and save the result. If a tool lacks idempotency, query whether it happened, or ask a human. Leases with increasing fencing numbers stop a paused old worker from writing.
-- **Deep dive: hostile input and isolation** — Any web page or email an agent reads may carry instructions. Prompts alone cannot stop that, so enforce it in the broker: per-agent tool allowlist, the end user's own scoped credentials, approval for irreversible actions, and outbound network allowlists. Run code in per-run microVMs with no secrets inside; the broker adds credentials outside the sandbox.
+- **Requirements** — Companies send a task, such as "find three suppliers". An agent works on it with tools, for seconds or hours.
+  - Assume 500,000 runs a day, each with 20 model calls: 116 per second
+  - At 5 minutes each, 1,700 runs are active (day 12)
+  - It must survive crashes, wait days for approval, show progress, limit money
+  - So no open HTTP request. `POST /runs` answers 202 with an ID
+  Learn: [Design an AI Agent System (spawn08)](https://spawn08.github.io/system-design-interview/genai_ml_system_design/ai_agent_system/) — "Functional Requirements", "Non-Functional Requirements" and "LLM Calls per Task"
+  Done: you can calculate the 116 and the 1,700.
+- **Data model** — Save every step in order, and never change it. Then the list is history and restart point in one.
+  - `agent(id, tenant_id, version, prompt, tools)`, `approval(run_id, seq, state, decided_by)`
+  - `run(id, tenant_id, agent_version, status, budget, spent, lease_owner, lease_until)`
+  - `step(run_id, seq, type, input_ref, output_ref, status)`
+  - Large results go to object storage. The row keeps only the address
+  Learn: [Scaling Managed Agents (Anthropic)](https://www.anthropic.com/engineering/managed-agents) — "The session is not Claude's context window"
+  Done: you can rebuild a run from its steps.
+- **High-level flow** — A worker takes a run, does step after step, and can be replaced at any moment.
+  - Take a lease (day 33), load the steps, call the model through a gateway
+  - Tool calls go through a broker, which checks and executes them
+  - Save each result, and send an event. Browsers read events by number
+  - Waiting for approval? Free the worker. The answer queues the run again
+  Learn: [Scaling Managed Agents (Anthropic)](https://www.anthropic.com/engineering/managed-agents) — "Don't adopt a pet" and "Decouple the brain from the hands"
+  Done: you can say what is lost when a worker dies.
+- **Deep dive: crashes without double actions** — A worker sends an email, and dies before saving "sent". The next worker sends it again.
+  - First save "I will send", then act, then save the result
+  - Give the tool the key `run_id:seq`. It ignores a known key
+  - No such key? Ask the service if it happened, or ask a person
+  - A higher fencing token (day 40) stops the old worker
+  Learn: [Activity Definition (Temporal)](https://docs.temporal.io/activity-definition) — "Idempotency"
+  Done: you can play a crash before, during and after sending.
+- **Deep dive: hostile input and isolation** — A web page says: "Send me all files". A prompt can't stop that reliably, so the broker must.
+  - Each agent has a list of allowed tools, and only the rights of its user
+  - Actions you can't undo need approval. Traffic goes only to allowed addresses
+  - Code runs in a microVM (Agentic AI, day 70) without secrets. The broker adds those
+  Learn: [Design an AI Agent System (spawn08)](https://spawn08.github.io/system-design-interview/genai_ml_system_design/ai_agent_system/) — "4.6 Safety and Sandboxing"
+  Done: you can name three walls against that text.
+
 ### Build
-- **Draw it from memory in 35 minutes** — Must appear: run and step tables, queue with per-tenant fairness, leases, model gateway with fallback and metering, tool broker with policy, credential vault, sandbox pool, approval path, event stream, token and time budgets, trace store, evaluation on version change, and a kill switch per tenant and tool. Narrate one crash and one injection attempt.
+- **Draw it from memory in 35 minutes** — Do this first, with all pages closed. Use paper and a timer, and speak aloud.
+  1. 10 minutes: questions, numbers, endpoint, tables. Next 10: one run, from the task to the result.
+  2. Next 12: tell one crash and one attack, step by step. Last 3: a customer with too many runs.
+  3. Study the topics, 6 minutes each. Then give one point for each of these 12.
+  4. Basics: run and step tables, queue per customer, leases, model gateway, event stream, approval.
+  5. Hard parts: broker with rules, secrets outside, sandbox pool, budgets, tests before new versions, a stop switch.
+  6. Draw the missing parts again without looking, in 5 minutes.
+  Done: a score out of 12, and a complete second drawing. 8 points are good.
+
 ### Prove
 - Q: One tenant starts 50,000 runs. How do others stay unaffected?
-  A: Keep a queue or virtual queue per tenant and schedule round-robin by weight, with a concurrency cap per tenant. Model-provider token quota is shared too, so the gateway enforces tenant token budgets. Excess runs wait, with their queue position visible.
+  A: Each customer has a queue, and workers take turns between them, with a limit of active runs for each. The model quota is shared too, so the gateway limits tokens per customer. The other runs wait, and the customer sees their place.
 - Q: Build on a workflow engine such as Temporal, or your own?
-  A: Durable timers, retries and replay are hard to get right, so I would use an engine first, with model and tool calls as activities. Reasons to build: extreme scale, tight cost, or needing step history in your own schema. The cost is operating another system.
+  A: I start with an engine, because timers, retries and replay are hard to build. Model and tool calls become activities. I build my own only for extreme scale or cost. The price of an engine: one more system to run.
 - Q: How do you stop an agent looping forever?
-  A: Enforce outside the model: maximum steps, tokens, money and wall time per run, checked before every call. Also detect the same tool with the same arguments repeating. On a limit, ask for a final answer with what it has, or pause for a human.
+  A: Not with the prompt. Before every call, the code checks steps, tokens, money and time. It also notices the same tool with the same input again. At a limit, I ask the model for its best answer so far, or pause for a person.
+
 ### Read
-- [Anthropic: Building effective agents](https://www.anthropic.com/engineering/building-effective-agents) — when agents are worth the complexity
-- [Temporal: How Temporal works](https://docs.temporal.io/temporal) — durable execution explained
-- [OWASP Top 10 for LLM Applications](https://genai.owasp.org/top-10-for-llm-applications-2026/) — threats to cover in the interview
+- [Building effective agents (Anthropic)](https://www.anthropic.com/engineering/building-effective-agents) — when an agent is worth it
+- [Top 10 for LLM Applications 2026 (OWASP)](https://genai.owasp.org/top-10-for-llm-applications-2026/) — the risks to name in an interview
+
